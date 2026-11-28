@@ -7,7 +7,7 @@
     <ID>CUSA01190</ID>
     <ID>CUSA01191</ID>
   </TitleID>
-  <Metadata Title="The Evil Within" Name="1440p" NeoRequires="pro" Note="2560x1440 rendering. Choose one resolution. Requires PS4 Pro mode." Author="gasb07; zhouwenhao" PatchVer="1.0" AppVer="01.06" AppElf="eboot.bin">
+  <Metadata Title="The Evil Within" Name="1440p (PS4 Pro mode)" NeoRequires="pro" Note="2560x1440 rendering. Choose one resolution. Requires PS4 Pro mode." Author="gasb07; zhouwenhao" PatchVer="1.0" AppVer="01.06" AppElf="eboot.bin">
     <PatchList>
       <Line Type="bytes" Address="0xfd0dca" Value="81c900000000" />
       <Line Type="bytes" Address="0x5fb9b8" Value="be00000000" />
@@ -54,7 +54,7 @@
       <Line Type="bytes" Address="0x1e5fa80" Value="41504d89f0eb0641504c8b45884151574883ec204c8d0d55da54004d39080f85a3000000664183b8940000001d0f8294000000664183b8940000003d0f8785000000813f000048457513817f040000e1447574f30f10057d000000eb3c813f000020457513817f040000b4447559f30f100566000000eb21813f000070457408813fffff6f45753f817f04000007457536f30f1005470000000fc6c0000f100f0f59c80f110c24f30f7e4f100f59c8660fd64c2410f30f104f18f30f59c8f30f114c24184889e7e8847662fe4883c4205f41594158c366909a99193f0000403f0000003f" />
     </PatchList>
   </Metadata>
-  <Metadata Title="The Evil Within" Name="1800p" NeoRequires="pro" Note="3200x1800 rendering. Choose one resolution. Requires PS4 Pro mode." Author="gasb07; zhouwenhao" PatchVer="1.0" AppVer="01.06" AppElf="eboot.bin">
+  <Metadata Title="The Evil Within" Name="1800p (PS4 Pro mode)" NeoRequires="pro" Note="3200x1800 rendering. Choose one resolution. Requires PS4 Pro mode." Author="gasb07; zhouwenhao" PatchVer="1.0" AppVer="01.06" AppElf="eboot.bin">
     <PatchList>
       <Line Type="bytes" Address="0xfd0dca" Value="81c900000000" />
       <Line Type="bytes" Address="0x5fb9b8" Value="be00000000" />
@@ -102,7 +102,7 @@
       <Line Type="bytes" Address="0x1e5fa80" Value="41504d89f0eb0641504c8b45884151574883ec204c8d0d55da54004d39080f85a3000000664183b8940000001d0f8294000000664183b8940000003d0f8785000000813f000048457513817f040000e1447574f30f10057d000000eb3c813f000020457513817f040000b4447559f30f100566000000eb21813f000070457408813fffff6f45753f817f04000007457536f30f1005470000000fc6c0000f100f0f59c80f110c24f30f7e4f100f59c8660fd64c2410f30f104f18f30f59c8f30f114c24184889e7e8847662fe4883c4205f41594158c366909a99193f0000403f0000003f" />
     </PatchList>
   </Metadata>
-  <Metadata Title="The Evil Within" Name="4K" NeoRequires="pro,8gib" Note="3840x2160 rendering. Choose one resolution. Requires PS4 Pro mode and 8 GiB mode." Author="gasb07; zhouwenhao" PatchVer="1.0" AppVer="01.06" AppElf="eboot.bin">
+  <Metadata Title="The Evil Within" Name="4K (PS4 Pro mode, requires 8 GiB enabled)" NeoRequires="pro,8gib" Note="3840x2160 rendering. Choose one resolution. Requires PS4 Pro mode and 8 GiB mode." Author="gasb07; zhouwenhao" PatchVer="1.0" AppVer="01.06" AppElf="eboot.bin">
     <PatchList>
       <Line Type="bytes" Address="0xfd0dca" Value="81c900000000" />
       <Line Type="bytes" Address="0x5fb9b8" Value="be00000000" />
