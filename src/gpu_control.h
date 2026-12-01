@@ -22,14 +22,16 @@ static int gpu_target_valid(unsigned mhz){return mhz>=GPU_MIN_MHZ&&mhz<=gpu_mode
 #include <fcntl.h>
 #include <unistd.h>
 #include <sys/ioctl.h>
-#include <sys/sysctl.h>
+#include "firmware_version.h"
+#include "pro_firmware.h"
 static int gpu_backend_supported(void){
- return 1;
+ return pro_find(fw_raw_version()>>16)!=NULL;
 }
 static int gpu_backend_read(unsigned*out){
- if(!gpu_backend_supported())return -1;
+ const pro_profile *profile=pro_find(fw_raw_version()>>16);
+ if(!profile)return -1;
  int fd=open("/dev/mp1",O_RDONLY);if(fd<0)return -1;
- uint32_t values[27]={0};int rc=ioctl(fd,0x406cae01UL,values);close(fd);
+ uint32_t values[27]={0};int rc=ioctl(fd,profile->gpu_query,values);close(fd);
  if(rc||values[21]<400||values[21]>2380)return -1;
  *out=values[21];return 0;
 }
