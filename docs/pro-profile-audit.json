@@ -1,0 +1,2643 @@
+{
+  "1.00": [
+    {
+      "sha256": "b46339763e7e68d1de42dabc637d822fbf13402dbcfef0c5e1efbe8e25f93212",
+      "fields": [
+        3599520,
+        540,
+        0
+      ],
+      "before": "db00498b7610488bbd48ffffff4c89e2",
+      "after": "85c00f",
+      "attribute_stores": [
+        "0x327fe0",
+        "0x32b264"
+      ],
+      "mp1": {
+        "kernel_sha256": "7fa142ed65d2bfe2a797db49f5bcfae7025e2e7c0b52fd293b681fb1c193ebec",
+        "gpu_query": "0x4068ae01",
+        "gpu_query_dispatch": "0xffffffff80c46477",
+        "gpu_mhz_store": "0xffffffff80c465a3",
+        "gpu_set_command": "0x8004ae17",
+        "gpu_set_handler": "0xffffffff80c46cfd",
+        "cpu": {
+          "set": {
+            "command": "0x8008ae1d",
+            "dispatch": "0xffffffff80c46340",
+            "handler": "0xffffffff80c4660b"
+          },
+          "get": {
+            "command": "0xc00cae1e",
+            "dispatch": "0xffffffff80c463d4",
+            "handler": "0xffffffff80c467a4"
+          }
+        }
+      },
+      "libkernel_sha256": "94cf2d749718712533afa7ed5f25134b3484aca98f076546e1018f9cbb817dbf",
+      "appinfo_export": "0x20070",
+      "appinfo_size": 88
+    }
+  ],
+  "1.01": [
+    {
+      "sha256": "7eed6463bf4f347e9fb632cd13301ee3cbde0caaf5771c650a6db1c57b81a4c8",
+      "fields": [
+        3599520,
+        540,
+        0
+      ],
+      "before": "db00498b7610488bbd48ffffff4c89e2",
+      "after": "85c00f",
+      "attribute_stores": [
+        "0x327fe0",
+        "0x32b264"
+      ],
+      "mp1": {
+        "kernel_sha256": "99a4052ab0b38db7649ff46fdeb328356e3807ac5a900088b8abd6529107f7f4",
+        "gpu_query": "0x4068ae01",
+        "gpu_query_dispatch": "0xffffffff80c464e7",
+        "gpu_mhz_store": "0xffffffff80c46613",
+        "gpu_set_command": "0x8004ae17",
+        "gpu_set_handler": "0xffffffff80c46d6d",
+        "cpu": {
+          "set": {
+            "command": "0x8008ae1d",
+            "dispatch": "0xffffffff80c463b0",
+            "handler": "0xffffffff80c4667b"
+          },
+          "get": {
+            "command": "0xc00cae1e",
+            "dispatch": "0xffffffff80c46444",
+            "handler": "0xffffffff80c46814"
+          }
+        }
+      },
+      "libkernel_sha256": null,
+      "appinfo_validation": "1.00 ABI; library image unavailable"
+    }
+  ],
+  "1.02": [
+    {
+      "sha256": "42b79eed14d748ee3c3868e02062c3f42204ff2574246364bf4bcd56db2dcd62",
+      "fields": [
+        3599520,
+        540,
+        0
+      ],
+      "before": "db00498b7610488bbd48ffffff4c89e2",
+      "after": "85c00f",
+      "attribute_stores": [
+        "0x327fe0",
+        "0x32b264"
+      ],
+      "mp1": {
+        "kernel_sha256": "7fa142ed65d2bfe2a797db49f5bcfae7025e2e7c0b52fd293b681fb1c193ebec",
+        "gpu_query": "0x4068ae01",
+        "gpu_query_dispatch": "0xffffffff80c46477",
+        "gpu_mhz_store": "0xffffffff80c465a3",
+        "gpu_set_command": "0x8004ae17",
+        "gpu_set_handler": "0xffffffff80c46cfd",
+        "cpu": {
+          "set": {
+            "command": "0x8008ae1d",
+            "dispatch": "0xffffffff80c46340",
+            "handler": "0xffffffff80c4660b"
+          },
+          "get": {
+            "command": "0xc00cae1e",
+            "dispatch": "0xffffffff80c463d4",
+            "handler": "0xffffffff80c467a4"
+          }
+        }
+      },
+      "libkernel_sha256": null,
+      "appinfo_validation": "1.00 ABI; library image unavailable"
+    }
+  ],
+  "1.12": [
+    {
+      "sha256": "7c5fc71aa679368e8a8d91407b32468b443fda45c963d27805d8327a9c370adf",
+      "fields": [
+        3600560,
+        540,
+        0
+      ],
+      "before": "db00498b7610488bbd48ffffff4c89e2",
+      "after": "85c00f",
+      "attribute_stores": [
+        "0x3283f0",
+        "0x32b674"
+      ],
+      "mp1": {
+        "kernel_sha256": "bbd96cc83f60ac7b533eb46fd8a44a9913e1c437a0e73f54651bfde819482239",
+        "gpu_query": "0x4068ae01",
+        "gpu_query_dispatch": "0xffffffff80c46fb7",
+        "gpu_mhz_store": "0xffffffff80c470e3",
+        "gpu_set_command": "0x8004ae17",
+        "gpu_set_handler": "0xffffffff80c4783d",
+        "cpu": {
+          "set": {
+            "command": "0x8008ae1d",
+            "dispatch": "0xffffffff80c46e80",
+            "handler": "0xffffffff80c4714b"
+          },
+          "get": {
+            "command": "0xc00cae1e",
+            "dispatch": "0xffffffff80c46f14",
+            "handler": "0xffffffff80c472e4"
+          }
+        }
+      },
+      "libkernel_sha256": null,
+      "appinfo_validation": "1.00 ABI; library image unavailable"
+    }
+  ],
+  "1.14": [
+    {
+      "sha256": "dd3e8e6615aca4e5a0e110915e4d47b004a0312e61c7c2a5ddc363d84c490fe7",
+      "fields": [
+        3600560,
+        540,
+        0
+      ],
+      "before": "db00498b7610488bbd48ffffff4c89e2",
+      "after": "85c00f",
+      "attribute_stores": [
+        "0x3283f0",
+        "0x32b674"
+      ],
+      "mp1": {
+        "kernel_sha256": "fdf78cc3d1d95da48616abd79f94ecac180bffc67a8c9605eb85c235626840ae",
+        "gpu_query": "0x4068ae01",
+        "gpu_query_dispatch": "0xffffffff80c47537",
+        "gpu_mhz_store": "0xffffffff80c47663",
+        "gpu_set_command": "0x8004ae17",
+        "gpu_set_handler": "0xffffffff80c47dbd",
+        "cpu": {
+          "set": {
+            "command": "0x8008ae1d",
+            "dispatch": "0xffffffff80c47400",
+            "handler": "0xffffffff80c476cb"
+          },
+          "get": {
+            "command": "0xc00cae1e",
+            "dispatch": "0xffffffff80c47494",
+            "handler": "0xffffffff80c47864"
+          }
+        }
+      },
+      "libkernel_sha256": null,
+      "appinfo_validation": "1.00 ABI; library image unavailable"
+    }
+  ],
+  "2.00": [
+    {
+      "sha256": "5093b59f7c6e22c5c516d95b3171d2e51913cf9a445abe3608786fb353d131cf",
+      "fields": [
+        4002144,
+        620,
+        0
+      ],
+      "before": "ec00498b7610488bbd48ffffff4c89e2",
+      "after": "85c00f",
+      "attribute_stores": [
+        "0x3860b6",
+        "0x3896eb"
+      ],
+      "mp1": {
+        "kernel_sha256": "2f2127edbeba20a8a4058beff043658c368131e8f49c17c715df7d9e37a171ca",
+        "gpu_query": "0x4068ae01",
+        "gpu_query_dispatch": "0xffffffff80c73f87",
+        "gpu_mhz_store": "0xffffffff80c740b3",
+        "gpu_set_command": "0x8004ae17",
+        "gpu_set_handler": "0xffffffff80c7486e",
+        "cpu": {
+          "set": {
+            "command": "0x8008ae1d",
+            "dispatch": "0xffffffff80c73ea0",
+            "handler": "0xffffffff80c7417c"
+          },
+          "get": {
+            "command": "0xc00cae1e",
+            "dispatch": "0xffffffff80c73f38",
+            "handler": "0xffffffff80c74315"
+          }
+        }
+      },
+      "libkernel_sha256": "3474a8d6d9dadd04c5b9d4019d9e76d1e986e40c9de56414216e6ccb3a05a64b",
+      "appinfo_export": "0x20400",
+      "appinfo_size": 88
+    }
+  ],
+  "2.20": [
+    {
+      "sha256": "30c120b9777a81f81bd0b9a3f50764cfa0081532f7235cf9a6aa4a8a6d47e92d",
+      "fields": [
+        4002864,
+        620,
+        0
+      ],
+      "before": "ec00498b7610488bbd48ffffff4c89e2",
+      "after": "85c00f",
+      "attribute_stores": [
+        "0x386386",
+        "0x3899bb"
+      ],
+      "mp1": {
+        "kernel_sha256": "a7338cbc74807b223820f5684cd2d8fabda2a1a21f1779f5c9e99b31faaa2c48",
+        "gpu_query": "0x4068ae01",
+        "gpu_query_dispatch": "0xffffffff80c74447",
+        "gpu_mhz_store": "0xffffffff80c74573",
+        "gpu_set_command": "0x8004ae17",
+        "gpu_set_handler": "0xffffffff80c74d2e",
+        "cpu": {
+          "set": {
+            "command": "0x8008ae1d",
+            "dispatch": "0xffffffff80c74360",
+            "handler": "0xffffffff80c7463c"
+          },
+          "get": {
+            "command": "0xc00cae1e",
+            "dispatch": "0xffffffff80c743f8",
+            "handler": "0xffffffff80c747d5"
+          }
+        }
+      },
+      "libkernel_sha256": "9de2881166d206798cdab09308df653da15c07585af7e723344860f0e16cf16c",
+      "appinfo_export": "0x20400",
+      "appinfo_size": 88
+    }
+  ],
+  "2.25": [
+    {
+      "sha256": "24b06879ea5e7b869997d2fc2e5c20687d3abe7315562624f4cff1eab2992ddc",
+      "fields": [
+        4004224,
+        620,
+        0
+      ],
+      "before": "ec00498b7610488bbd48ffffff4c89e2",
+      "after": "85c00f",
+      "attribute_stores": [
+        "0x3868d6",
+        "0x389f0b"
+      ],
+      "mp1": {
+        "kernel_sha256": "b5fbccdd18d53a9452d1d583a82d799cb545e1160e52a40893c9e0053299098b",
+        "gpu_query": "0x4068ae01",
+        "gpu_query_dispatch": "0xffffffff80c744f7",
+        "gpu_mhz_store": "0xffffffff80c74623",
+        "gpu_set_command": "0x8004ae17",
+        "gpu_set_handler": "0xffffffff80c74dde",
+        "cpu": {
+          "set": {
+            "command": "0x8008ae1d",
+            "dispatch": "0xffffffff80c74410",
+            "handler": "0xffffffff80c746ec"
+          },
+          "get": {
+            "command": "0xc00cae1e",
+            "dispatch": "0xffffffff80c744a8",
+            "handler": "0xffffffff80c74885"
+          }
+        }
+      },
+      "libkernel_sha256": "fd52096c77888cccd1814dca17162c961a88af88bfef5b8e9e60b1e703fc2821",
+      "appinfo_export": "0x20400",
+      "appinfo_size": 88
+    }
+  ],
+  "2.26": [
+    {
+      "sha256": "591df00996f2734a6ff89e7c332bf9d2d25460a23c5fa22ea0f826c00b05015e",
+      "fields": [
+        4010224,
+        620,
+        0
+      ],
+      "before": "ec00498b7610488bbd48ffffff4c89e2",
+      "after": "85c00f",
+      "attribute_stores": [
+        "0x388046",
+        "0x38b67b"
+      ],
+      "mp1": {
+        "kernel_sha256": "6b4b0bc1bfb4fbbb0c583aaaf3e621dd4ed33da4a33d21aff726caf4f1bdb3cd",
+        "gpu_query": "0x4068ae01",
+        "gpu_query_dispatch": "0xffffffff80c74527",
+        "gpu_mhz_store": "0xffffffff80c74653",
+        "gpu_set_command": "0x8004ae17",
+        "gpu_set_handler": "0xffffffff80c74e0e",
+        "cpu": {
+          "set": {
+            "command": "0x8008ae1d",
+            "dispatch": "0xffffffff80c74440",
+            "handler": "0xffffffff80c7471c"
+          },
+          "get": {
+            "command": "0xc00cae1e",
+            "dispatch": "0xffffffff80c744d8",
+            "handler": "0xffffffff80c748b5"
+          }
+        }
+      },
+      "libkernel_sha256": "074c9df7191d6dce2080649938a7d0ad3411799ee3bcfd052648530a37b36c51",
+      "appinfo_export": "0x20400",
+      "appinfo_size": 88
+    }
+  ],
+  "2.30": [
+    {
+      "sha256": "7c0dbc99ea33421f11cd85b6025cda743b38f83a62a371f78a34f9908c15ff21",
+      "fields": [
+        4012176,
+        620,
+        0
+      ],
+      "before": "ec00498b7610488bbd48ffffff4c89e2",
+      "after": "85c00f",
+      "attribute_stores": [
+        "0x3887e6",
+        "0x38be1b"
+      ],
+      "mp1": {
+        "kernel_sha256": "5a39434027615d273670f948cfea21a9f4de2f850f9d5133b5feff5ebd5de326",
+        "gpu_query": "0x4068ae01",
+        "gpu_query_dispatch": "0xffffffff80c74937",
+        "gpu_mhz_store": "0xffffffff80c74a63",
+        "gpu_set_command": "0x8004ae17",
+        "gpu_set_handler": "0xffffffff80c7521e",
+        "cpu": {
+          "set": {
+            "command": "0x8008ae1d",
+            "dispatch": "0xffffffff80c74850",
+            "handler": "0xffffffff80c74b2c"
+          },
+          "get": {
+            "command": "0xc00cae1e",
+            "dispatch": "0xffffffff80c748e8",
+            "handler": "0xffffffff80c74cc5"
+          }
+        }
+      },
+      "libkernel_sha256": "451bf0ab1bf3fc7a129b131054d461777b212d4d5e5f9e434c09093564d2514f",
+      "appinfo_export": "0x20400",
+      "appinfo_size": 88
+    }
+  ],
+  "2.50": [
+    {
+      "sha256": "9ebe6ce60979860f123b62d477ca81ad3e34c9383074613d205600c5e3c4aa24",
+      "fields": [
+        4017216,
+        620,
+        0
+      ],
+      "before": "ec00498b7610488bbd48ffffff4c89e2",
+      "after": "85c00f",
+      "attribute_stores": [
+        "0x389b96",
+        "0x38d1cb"
+      ],
+      "mp1": {
+        "kernel_sha256": "982f887b6f5a62b7efd3fd2657421d9cacbf86bfc57427ce09d7c12a29976423",
+        "gpu_query": "0x4068ae01",
+        "gpu_query_dispatch": "0xffffffff80c74bd7",
+        "gpu_mhz_store": "0xffffffff80c74d03",
+        "gpu_set_command": "0x8004ae17",
+        "gpu_set_handler": "0xffffffff80c754be",
+        "cpu": {
+          "set": {
+            "command": "0x8008ae1d",
+            "dispatch": "0xffffffff80c74af0",
+            "handler": "0xffffffff80c74dcc"
+          },
+          "get": {
+            "command": "0xc00cae1e",
+            "dispatch": "0xffffffff80c74b88",
+            "handler": "0xffffffff80c74f65"
+          }
+        }
+      },
+      "libkernel_sha256": "ea35c87506bcdfc14275254d12fa64f432868df94f0e394a649fb712c92f60ff",
+      "appinfo_export": "0x20400",
+      "appinfo_size": 88
+    }
+  ],
+  "2.70": [
+    {
+      "sha256": "7ecfb0622e8421246491d159cbc277c67942538be3c098e45c3b9f77d808e573",
+      "fields": [
+        4017216,
+        620,
+        0
+      ],
+      "before": "ec00498b7610488bbd48ffffff4c89e2",
+      "after": "85c00f",
+      "attribute_stores": [
+        "0x389b96",
+        "0x38d1cb"
+      ],
+      "mp1": {
+        "kernel_sha256": "8bbff305515025072b359d1ddef4774c91692ed5c3df40d235ec2eed8b269967",
+        "gpu_query": "0x4068ae01",
+        "gpu_query_dispatch": "0xffffffff80c74bd7",
+        "gpu_mhz_store": "0xffffffff80c74d03",
+        "gpu_set_command": "0x8004ae17",
+        "gpu_set_handler": "0xffffffff80c754be",
+        "cpu": {
+          "set": {
+            "command": "0x8008ae1d",
+            "dispatch": "0xffffffff80c74af0",
+            "handler": "0xffffffff80c74dcc"
+          },
+          "get": {
+            "command": "0xc00cae1e",
+            "dispatch": "0xffffffff80c74b88",
+            "handler": "0xffffffff80c74f65"
+          }
+        }
+      },
+      "libkernel_sha256": null,
+      "appinfo_validation": "1.00 ABI; library image unavailable"
+    }
+  ],
+  "3.00": [
+    {
+      "sha256": "0dd2dae8171f4d4c8f95b7b5406e3af39f2635b21b8bb44c3e2c41551f5875d8",
+      "fields": [
+        4323783,
+        620,
+        0
+      ],
+      "before": "8b8530ffffff4c89e74889da488b7010",
+      "after": "85c00f",
+      "attribute_stores": [
+        "0x3d2e0a",
+        "0x3d6922"
+      ],
+      "mp1": {
+        "kernel_sha256": "f4b3a0a91ec0515585700bbb893781ccc008d73288d28f2eb1d5055f3660ac2a",
+        "gpu_query": "0x4068ae01",
+        "gpu_query_dispatch": "0xffffffff80cc5527",
+        "gpu_mhz_store": "0xffffffff80cc5653",
+        "gpu_set_command": "0x8004ae17",
+        "gpu_set_handler": "0xffffffff80cc5e0e",
+        "cpu": {
+          "set": {
+            "command": "0x8008ae1d",
+            "dispatch": "0xffffffff80cc5440",
+            "handler": "0xffffffff80cc571c"
+          },
+          "get": {
+            "command": "0xc00cae1e",
+            "dispatch": "0xffffffff80cc54d8",
+            "handler": "0xffffffff80cc58b5"
+          }
+        }
+      },
+      "libkernel_sha256": "b4c9a65d06377627c4c765df021d387238a475f328c7e3a2d10f4ba78ad3efc2",
+      "appinfo_export": "0x209b0",
+      "appinfo_size": 88
+    }
+  ],
+  "3.10": [
+    {
+      "sha256": "e7499fc2ec62357834aff22188502e87de1617b359fe783fc45a270ea4f4cab8",
+      "fields": [
+        4323847,
+        620,
+        0
+      ],
+      "before": "8b8530ffffff4c89e74889da488b7010",
+      "after": "85c00f",
+      "attribute_stores": [
+        "0x3d2e4a",
+        "0x3d6962"
+      ],
+      "mp1": {
+        "kernel_sha256": "6605783edb3c8e77706d56d4106bfdd5b167a7b9637973b3e8f7244c398989a7",
+        "gpu_query": "0x4068ae01",
+        "gpu_query_dispatch": "0xffffffff80cc5567",
+        "gpu_mhz_store": "0xffffffff80cc5693",
+        "gpu_set_command": "0x8004ae17",
+        "gpu_set_handler": "0xffffffff80cc5e4e",
+        "cpu": {
+          "set": {
+            "command": "0x8008ae1d",
+            "dispatch": "0xffffffff80cc5480",
+            "handler": "0xffffffff80cc575c"
+          },
+          "get": {
+            "command": "0xc00cae1e",
+            "dispatch": "0xffffffff80cc5518",
+            "handler": "0xffffffff80cc58f5"
+          }
+        }
+      },
+      "libkernel_sha256": "d8dcebe3dd1f122160b325b7616c84897a499adab2d38234ee4e9c0599a4871c",
+      "appinfo_export": "0x209b0",
+      "appinfo_size": 88
+    }
+  ],
+  "3.20": [
+    {
+      "sha256": "87f4e24f55ad43541b7c5db7358910661b268c2dd50d0246045befd83778a7eb",
+      "fields": [
+        4324311,
+        620,
+        0
+      ],
+      "before": "8b8530ffffff4c89e74889da488b7010",
+      "after": "85c00f",
+      "attribute_stores": [
+        "0x3d2efa",
+        "0x3d6a12"
+      ],
+      "mp1": {
+        "kernel_sha256": "1448c50fc037df06e59ba08f4d1f04facce111887ece79dacd9b81f730d3820b",
+        "gpu_query": "0x4068ae01",
+        "gpu_query_dispatch": "0xffffffff80cc5a27",
+        "gpu_mhz_store": "0xffffffff80cc5b53",
+        "gpu_set_command": "0x8004ae17",
+        "gpu_set_handler": "0xffffffff80cc630e",
+        "cpu": {
+          "set": {
+            "command": "0x8008ae1d",
+            "dispatch": "0xffffffff80cc5940",
+            "handler": "0xffffffff80cc5c1c"
+          },
+          "get": {
+            "command": "0xc00cae1e",
+            "dispatch": "0xffffffff80cc59d8",
+            "handler": "0xffffffff80cc5db5"
+          }
+        }
+      },
+      "libkernel_sha256": "d17bd6daaef0be95b47226d14241f999ae7cf79712d7ab8e25f5e54c6df7101a",
+      "appinfo_export": "0x209b0",
+      "appinfo_size": 88
+    }
+  ],
+  "3.21": [
+    {
+      "sha256": "9f5b9f932cbabc0f42d9e8711c375e4049f7a32f664a90f9d3cbb667db0c36ec",
+      "fields": [
+        4324311,
+        620,
+        0
+      ],
+      "before": "8b8530ffffff4c89e74889da488b7010",
+      "after": "85c00f",
+      "attribute_stores": [
+        "0x3d2efa",
+        "0x3d6a12"
+      ],
+      "mp1": {
+        "kernel_sha256": "e652ed7fa5b67c5607c39ce9fae2f94efc555c980edf70d1b1d9f2c48d2b9f10",
+        "gpu_query": "0x4068ae01",
+        "gpu_query_dispatch": "0xffffffff80cc5a27",
+        "gpu_mhz_store": "0xffffffff80cc5b53",
+        "gpu_set_command": "0x8004ae17",
+        "gpu_set_handler": "0xffffffff80cc630e",
+        "cpu": {
+          "set": {
+            "command": "0x8008ae1d",
+            "dispatch": "0xffffffff80cc5940",
+            "handler": "0xffffffff80cc5c1c"
+          },
+          "get": {
+            "command": "0xc00cae1e",
+            "dispatch": "0xffffffff80cc59d8",
+            "handler": "0xffffffff80cc5db5"
+          }
+        }
+      },
+      "libkernel_sha256": "82d009500d12726e56688785325328d55bbac2f825a188153f5b3e8052b2487f",
+      "appinfo_export": "0x209b0",
+      "appinfo_size": 88
+    }
+  ],
+  "4.00": [
+    {
+      "sha256": "41863ca02856813b64c821c8f3e1a814f66784264f7972ea8766626e90d183f6",
+      "fields": [
+        4605303,
+        620,
+        0
+      ],
+      "before": "8b8530ffffff4c89e74889da488b7010",
+      "after": "85c00f",
+      "attribute_stores": [
+        "0x40e816",
+        "0x411def"
+      ],
+      "mp1": {
+        "kernel_sha256": "f56a52d167efb652a7de3a52786b5763d8d1e00da450945d9e9cdf8f78ff6277",
+        "gpu_query": "0x4068ae01",
+        "gpu_query_dispatch": "0xffffffff80cf4527",
+        "gpu_mhz_store": "0xffffffff80cf4650",
+        "gpu_set_command": "0x8004ae17",
+        "gpu_set_handler": "0xffffffff80cf4e0b",
+        "cpu": {
+          "set": {
+            "command": "0x8008ae1d",
+            "dispatch": "0xffffffff80cf4440",
+            "handler": "0xffffffff80cf4719"
+          },
+          "get": {
+            "command": "0xc00cae1e",
+            "dispatch": "0xffffffff80cf44d8",
+            "handler": "0xffffffff80cf48b2"
+          }
+        }
+      },
+      "libkernel_sha256": "4df7644cd2120ceae5574f24e6d30b8747d6c4ac4c67aadc880c03f7954ab67c",
+      "appinfo_export": "0x20eb0",
+      "appinfo_size": 88
+    }
+  ],
+  "4.02": [
+    {
+      "sha256": "2a241d5da05f2bd5faa519dfd9fdd8f11cc0966ccb8cbad8c6800587e9bf2254",
+      "fields": [
+        4605303,
+        620,
+        0
+      ],
+      "before": "8b8530ffffff4c89e74889da488b7010",
+      "after": "85c00f",
+      "attribute_stores": [
+        "0x40e816",
+        "0x411def"
+      ],
+      "mp1": {
+        "kernel_sha256": "70081f3ebb900ffa07b51cedceb8f1ebdb2d9f2476a5d13e92b27039a216ce68",
+        "gpu_query": "0x4068ae01",
+        "gpu_query_dispatch": "0xffffffff80cf4577",
+        "gpu_mhz_store": "0xffffffff80cf46a0",
+        "gpu_set_command": "0x8004ae17",
+        "gpu_set_handler": "0xffffffff80cf4e5b",
+        "cpu": {
+          "set": {
+            "command": "0x8008ae1d",
+            "dispatch": "0xffffffff80cf4490",
+            "handler": "0xffffffff80cf4769"
+          },
+          "get": {
+            "command": "0xc00cae1e",
+            "dispatch": "0xffffffff80cf4528",
+            "handler": "0xffffffff80cf4902"
+          }
+        }
+      },
+      "libkernel_sha256": "77475be199561646b2a018525ed55182b19ee6f5c2211193e5ad32cf4b6c94a6",
+      "appinfo_export": "0x20eb0",
+      "appinfo_size": 88
+    }
+  ],
+  "4.03": [
+    {
+      "sha256": "f05c012881de17dc2e1036622b20560684a64a1a25a5bd8766e7f539437d7281",
+      "fields": [
+        4605303,
+        620,
+        0
+      ],
+      "before": "8b8530ffffff4c89e74889da488b7010",
+      "after": "85c00f",
+      "attribute_stores": [
+        "0x40e816",
+        "0x411def"
+      ],
+      "mp1": {
+        "kernel_sha256": "5722bab019c0d072e5173c0bc99f1e340eee00b1ae9794587cc0124b059bbebe",
+        "gpu_query": "0x4068ae01",
+        "gpu_query_dispatch": "0xffffffff80cf4607",
+        "gpu_mhz_store": "0xffffffff80cf4730",
+        "gpu_set_command": "0x8004ae17",
+        "gpu_set_handler": "0xffffffff80cf4eeb",
+        "cpu": {
+          "set": {
+            "command": "0x8008ae1d",
+            "dispatch": "0xffffffff80cf4520",
+            "handler": "0xffffffff80cf47f9"
+          },
+          "get": {
+            "command": "0xc00cae1e",
+            "dispatch": "0xffffffff80cf45b8",
+            "handler": "0xffffffff80cf4992"
+          }
+        }
+      },
+      "libkernel_sha256": "11da0bee3439578b602af2793febcb3aa93a6565ae1bdeb414a32015023dcb9e",
+      "appinfo_export": "0x20eb0",
+      "appinfo_size": 88
+    }
+  ],
+  "4.50": [
+    {
+      "sha256": "3d479931829aa947e915cc4e04fb81472b968c984e1d94dde20ffd087cb7ef30",
+      "fields": [
+        4607175,
+        620,
+        0
+      ],
+      "before": "8b8530ffffff4c89e74889da488b7010",
+      "after": "85c00f",
+      "attribute_stores": [
+        "0x40ef66",
+        "0x41253f"
+      ],
+      "mp1": {
+        "kernel_sha256": "ea2caf34d79b5900a3387ce98367d13909078747b3ac2119a5d57ed6ac135f01",
+        "gpu_query": "0x4068ae01",
+        "gpu_query_dispatch": "0xffffffff80cf47c7",
+        "gpu_mhz_store": "0xffffffff80cf48f0",
+        "gpu_set_command": "0x8004ae17",
+        "gpu_set_handler": "0xffffffff80cf50ab",
+        "cpu": {
+          "set": {
+            "command": "0x8008ae1d",
+            "dispatch": "0xffffffff80cf46e0",
+            "handler": "0xffffffff80cf49b9"
+          },
+          "get": {
+            "command": "0xc00cae1e",
+            "dispatch": "0xffffffff80cf4778",
+            "handler": "0xffffffff80cf4b52"
+          }
+        }
+      },
+      "libkernel_sha256": "92c146133972dcdba2d3509dd6ec0dd1fa8aff070c25695189b96a7e9be4c000",
+      "appinfo_export": "0x20eb0",
+      "appinfo_size": 88
+    }
+  ],
+  "4.51": [
+    {
+      "sha256": "3ab9c2dab4ca059d62d7b9d6a7ed6a3bc613b418ef546e5535bc0874db415902",
+      "fields": [
+        4607175,
+        620,
+        0
+      ],
+      "before": "8b8530ffffff4c89e74889da488b7010",
+      "after": "85c00f",
+      "attribute_stores": [
+        "0x40ef66",
+        "0x41253f"
+      ],
+      "mp1": {
+        "kernel_sha256": "36ab35452044a83b76a790715f38dc5a9e8da29ab51ae9f8463f6a869922e1d0",
+        "gpu_query": "0x4068ae01",
+        "gpu_query_dispatch": "0xffffffff80cf4bf7",
+        "gpu_mhz_store": "0xffffffff80cf4d20",
+        "gpu_set_command": "0x8004ae17",
+        "gpu_set_handler": "0xffffffff80cf54db",
+        "cpu": {
+          "set": {
+            "command": "0x8008ae1d",
+            "dispatch": "0xffffffff80cf4b10",
+            "handler": "0xffffffff80cf4de9"
+          },
+          "get": {
+            "command": "0xc00cae1e",
+            "dispatch": "0xffffffff80cf4ba8",
+            "handler": "0xffffffff80cf4f82"
+          }
+        }
+      },
+      "libkernel_sha256": "86b94c8955db13caab389e41e025ca69a6aa7a287e2968d28a50fd9a07a9ee35",
+      "appinfo_export": "0x20eb0",
+      "appinfo_size": 88
+    }
+  ],
+  "5.00": [
+    {
+      "sha256": "d4a4abbcb5d3b7674b518348ca1fbf7a2fef86403384bec89dcba7ac785267f8",
+      "fields": [
+        5025220,
+        620,
+        0
+      ],
+      "before": "8b8530ffffff4c89e74c89f2488b7010",
+      "after": "85c00f",
+      "attribute_stores": [
+        "0x47d4d0",
+        "0x480f15"
+      ],
+      "mp1": {
+        "kernel_sha256": "b6228b8ad9640f68cec5fb179f15c585f8bf5848f511ce91f6e5672752a42d30",
+        "gpu_query": "0x4068ae01",
+        "gpu_query_dispatch": "0xffffffff80d25ba7",
+        "gpu_mhz_store": "0xffffffff80d25cd0",
+        "gpu_set_command": "0x8004ae17",
+        "gpu_set_handler": "0xffffffff80d2648b",
+        "cpu": {
+          "set": {
+            "command": "0x8008ae1d",
+            "dispatch": "0xffffffff80d25ac0",
+            "handler": "0xffffffff80d25d99"
+          },
+          "get": {
+            "command": "0xc00cae1e",
+            "dispatch": "0xffffffff80d25b58",
+            "handler": "0xffffffff80d25f32"
+          }
+        }
+      },
+      "libkernel_sha256": "5fb966bb6c24d74d91a102db08bc84e8b2e2830bab183a7d0c153b541cffe380",
+      "appinfo_export": "0x20f10",
+      "appinfo_size": 88
+    }
+  ],
+  "5.02": [
+    {
+      "sha256": "f8634bde5642cf88e7c72fdec6b57dbe5711d4653a083fcf49ad7185c72ee83b",
+      "fields": [
+        5025204,
+        620,
+        0
+      ],
+      "before": "8b8530ffffff4c89e74c89f2488b7010",
+      "after": "85c00f",
+      "attribute_stores": [
+        "0x47d4c0",
+        "0x480f05"
+      ],
+      "mp1": {
+        "kernel_sha256": "418aba3f055085d2573d0eb66f25e72f78d5c2fe992ec69d913a3e36c8acf503",
+        "gpu_query": "0x4068ae01",
+        "gpu_query_dispatch": "0xffffffff80d25ba7",
+        "gpu_mhz_store": "0xffffffff80d25cd0",
+        "gpu_set_command": "0x8004ae17",
+        "gpu_set_handler": "0xffffffff80d2648b",
+        "cpu": {
+          "set": {
+            "command": "0x8008ae1d",
+            "dispatch": "0xffffffff80d25ac0",
+            "handler": "0xffffffff80d25d99"
+          },
+          "get": {
+            "command": "0xc00cae1e",
+            "dispatch": "0xffffffff80d25b58",
+            "handler": "0xffffffff80d25f32"
+          }
+        }
+      },
+      "libkernel_sha256": "901e7a2e3829f68d9646837bb2ffc2e789c5ea42f78143b3f66dded01ed14aaf",
+      "appinfo_export": "0x20f10",
+      "appinfo_size": 88
+    }
+  ],
+  "5.10": [
+    {
+      "sha256": "69f18dd0e0bfec3934ddac81b470dc7372e754ca69f5ed7432d9a1defd3e2799",
+      "fields": [
+        5036116,
+        620,
+        0
+      ],
+      "before": "8b8530ffffff4c89e74c89f2488b7010",
+      "after": "85c00f",
+      "attribute_stores": [
+        "0x47dc30",
+        "0x481675"
+      ],
+      "mp1": {
+        "kernel_sha256": "b173477573046f276f38e4480e6310f26081f71678ee6499dc26a3a4e4f8e54c",
+        "gpu_query": "0x4068ae01",
+        "gpu_query_dispatch": "0xffffffff80d25f47",
+        "gpu_mhz_store": "0xffffffff80d26070",
+        "gpu_set_command": "0x8004ae17",
+        "gpu_set_handler": "0xffffffff80d2682b",
+        "cpu": {
+          "set": {
+            "command": "0x8008ae1d",
+            "dispatch": "0xffffffff80d25e60",
+            "handler": "0xffffffff80d26139"
+          },
+          "get": {
+            "command": "0xc00cae1e",
+            "dispatch": "0xffffffff80d25ef8",
+            "handler": "0xffffffff80d262d2"
+          }
+        }
+      },
+      "libkernel_sha256": "901e7a2e3829f68d9646837bb2ffc2e789c5ea42f78143b3f66dded01ed14aaf",
+      "appinfo_export": "0x20f10",
+      "appinfo_size": 88
+    }
+  ],
+  "5.50": [
+    {
+      "sha256": "728efbace3f84ee2f75a0dc9a4a7fdb125514a4517c84d24bfe327e2ad0bda9b",
+      "fields": [
+        5036116,
+        620,
+        0
+      ],
+      "before": "8b8530ffffff4c89e74c89f2488b7010",
+      "after": "85c00f",
+      "attribute_stores": [
+        "0x47dc30",
+        "0x481675"
+      ],
+      "mp1": {
+        "kernel_sha256": "d6351d56e09d115ff9ece4c63ef2f98aa60af56d77e4c1bb049b13302382387a",
+        "gpu_query": "0x4068ae01",
+        "gpu_query_dispatch": "0xffffffff80d26d37",
+        "gpu_mhz_store": "0xffffffff80d26e60",
+        "gpu_set_command": "0x8004ae17",
+        "gpu_set_handler": "0xffffffff80d2761b",
+        "cpu": {
+          "set": {
+            "command": "0x8008ae1d",
+            "dispatch": "0xffffffff80d26c50",
+            "handler": "0xffffffff80d26f29"
+          },
+          "get": {
+            "command": "0xc00cae1e",
+            "dispatch": "0xffffffff80d26ce8",
+            "handler": "0xffffffff80d270c2"
+          }
+        }
+      },
+      "libkernel_sha256": "ad3f454bf560c2475d553b5f816ce9096af911e40e812321d55dac1f69584b0e",
+      "appinfo_export": "0x20f10",
+      "appinfo_size": 88
+    }
+  ],
+  "6.00": [
+    {
+      "sha256": "c879341a3dcbc6c4f6a151ba000172f003ada617381e31521c01a1b9895764b7",
+      "fields": [
+        5235972,
+        620,
+        0
+      ],
+      "before": "8b8530ffffff4c89e74c89f2488b7010",
+      "after": "85c00f",
+      "attribute_stores": [
+        "0x4aad7b",
+        "0x4ae6a7"
+      ],
+      "mp1": {
+        "kernel_sha256": "86817ce971c8da334f3764b03b7b9583539ecda03b540ae049249e07e9adf1e2",
+        "gpu_query": "0x4068ae01",
+        "gpu_query_dispatch": "0xffffffff80d4c141",
+        "gpu_mhz_store": "0xffffffff80d4c26a",
+        "gpu_set_command": "0x8004ae17",
+        "gpu_set_handler": "0xffffffff80d4c7d5",
+        "cpu": {
+          "set": {
+            "command": "0x8008ae1d",
+            "dispatch": "0xffffffff80d4c06f",
+            "handler": "0xffffffff80d4c8cc"
+          },
+          "get": {
+            "command": "0xc00cae1e",
+            "dispatch": "0xffffffff80d4c0ff",
+            "handler": "0xffffffff80d4ca97"
+          }
+        },
+        "variants": [
+          {
+            "image": "6.00.01.elf",
+            "kernel_sha256": "86817ce971c8da334f3764b03b7b9583539ecda03b540ae049249e07e9adf1e2",
+            "gpu_query": "0x4068ae01",
+            "gpu_query_dispatch": "0xffffffff80d4c141",
+            "gpu_mhz_store": "0xffffffff80d4c26a",
+            "gpu_set_command": "0x8004ae17",
+            "gpu_set_handler": "0xffffffff80d4c7d5",
+            "cpu": {
+              "set": {
+                "command": "0x8008ae1d",
+                "dispatch": "0xffffffff80d4c06f",
+                "handler": "0xffffffff80d4c8cc"
+              },
+              "get": {
+                "command": "0xc00cae1e",
+                "dispatch": "0xffffffff80d4c0ff",
+                "handler": "0xffffffff80d4ca97"
+              }
+            }
+          }
+        ]
+      },
+      "libkernel_sha256": "e72219a10772222936baf0320b2ce14840f56b6186a1bd9cf058dc3e186be4cc",
+      "appinfo_export": "0x215b0",
+      "appinfo_size": 88
+    }
+  ],
+  "6.02": [
+    {
+      "sha256": "1ae9d551b32addf4ffd8cd5a651876be5acca0b4af7b3277c7bd6713921c9744",
+      "fields": [
+        5235972,
+        620,
+        0
+      ],
+      "before": "8b8530ffffff4c89e74c89f2488b7010",
+      "after": "85c00f",
+      "attribute_stores": [
+        "0x4aad7b",
+        "0x4ae6a7"
+      ],
+      "mp1": {
+        "kernel_sha256": "b533376772d4d03e9dc6f3dc55dbffe1b12c4f7d55cd8d03c12b73984ee4709a",
+        "gpu_query": "0x4068ae01",
+        "gpu_query_dispatch": "0xffffffff80d4c121",
+        "gpu_mhz_store": "0xffffffff80d4c24a",
+        "gpu_set_command": "0x8004ae17",
+        "gpu_set_handler": "0xffffffff80d4c7b5",
+        "cpu": {
+          "set": {
+            "command": "0x8008ae1d",
+            "dispatch": "0xffffffff80d4c04f",
+            "handler": "0xffffffff80d4c8ac"
+          },
+          "get": {
+            "command": "0xc00cae1e",
+            "dispatch": "0xffffffff80d4c0df",
+            "handler": "0xffffffff80d4ca77"
+          }
+        }
+      },
+      "libkernel_sha256": "98240bbbae3fe90e6be2376d7d3123c411f74b0ebd34e968ce59845b4c459159",
+      "appinfo_export": "0x215b0",
+      "appinfo_size": 88
+    }
+  ],
+  "6.50": [
+    {
+      "sha256": "bbd907554938da3edccda50e462f8ee115ea66fa5fc016aa55ccf397fc424748",
+      "fields": [
+        5236084,
+        620,
+        0
+      ],
+      "before": "8b8530ffffff4c89e74c89f2488b7010",
+      "after": "85c00f",
+      "attribute_stores": [
+        "0x4aadeb",
+        "0x4ae717"
+      ],
+      "mp1": {
+        "kernel_sha256": "1194edd1bb7e6c050f75fb2a978fe83aecc70af8cc09197d4182a19f1c3b5bb4",
+        "gpu_query": "0x4068ae01",
+        "gpu_query_dispatch": "0xffffffff80d4c891",
+        "gpu_mhz_store": "0xffffffff80d4c9ba",
+        "gpu_set_command": "0x8004ae17",
+        "gpu_set_handler": "0xffffffff80d4cf25",
+        "cpu": {
+          "set": {
+            "command": "0x8008ae1d",
+            "dispatch": "0xffffffff80d4c7bf",
+            "handler": "0xffffffff80d4d01c"
+          },
+          "get": {
+            "command": "0xc00cae1e",
+            "dispatch": "0xffffffff80d4c84f",
+            "handler": "0xffffffff80d4d1e7"
+          }
+        }
+      },
+      "libkernel_sha256": "8edd78f21e49e1b56513dc69d6d8d6b4a66136dd022867ba73f8b616ee32d5d7",
+      "appinfo_export": "0x21620",
+      "appinfo_size": 88
+    }
+  ],
+  "7.00": [
+    {
+      "sha256": "02c6965b9a880058106ea1353b6ee9e063117d5630c29e85176dcc06c0f2c233",
+      "fields": [
+        5934943,
+        620,
+        0
+      ],
+      "before": "c0e8cb610f01498b76104c89ef4c89e2",
+      "after": "85c00f",
+      "attribute_stores": [
+        "0x5469ac",
+        "0x54abe7"
+      ],
+      "mp1": {
+        "kernel_sha256": "295c9c0d68a541660050320aadef766d57ba2637c0e940dde20ebcceda5500df",
+        "gpu_query": "0x4068ae01",
+        "gpu_query_dispatch": "0xffffffff80d2f3c1",
+        "gpu_mhz_store": "0xffffffff80d2f4ea",
+        "gpu_set_command": "0x8004ae17",
+        "gpu_set_handler": "0xffffffff80d2fa55",
+        "cpu": {
+          "set": {
+            "command": "0x8008ae1d",
+            "dispatch": "0xffffffff80d2f2ef",
+            "handler": "0xffffffff80d2fb4c"
+          },
+          "get": {
+            "command": "0xc00cae1e",
+            "dispatch": "0xffffffff80d2f37f",
+            "handler": "0xffffffff80d2fd17"
+          }
+        }
+      },
+      "libkernel_sha256": "5fd6af1fbe5f7affb351e0561b47df8f759e9ff6db2b6416d5c63ba7b062c78c",
+      "appinfo_export": "0x22450",
+      "appinfo_size": 88
+    }
+  ],
+  "7.01": [
+    {
+      "sha256": "966b945f445da6caa39a69df3540757f56b7fdf8e2f998fbe77b57987c40ce26",
+      "fields": [
+        5934943,
+        620,
+        0
+      ],
+      "before": "c0e8cb610f01498b76104c89ef4c89e2",
+      "after": "85c00f",
+      "attribute_stores": [
+        "0x5469ac",
+        "0x54abe7"
+      ],
+      "mp1": {
+        "kernel_sha256": "9b277a1d03a23c1c0a0627d18d072e6150d943cc83ba93d128a46914240b05da",
+        "gpu_query": "0x4068ae01",
+        "gpu_query_dispatch": "0xffffffff80d2f3c1",
+        "gpu_mhz_store": "0xffffffff80d2f4ea",
+        "gpu_set_command": "0x8004ae17",
+        "gpu_set_handler": "0xffffffff80d2fa55",
+        "cpu": {
+          "set": {
+            "command": "0x8008ae1d",
+            "dispatch": "0xffffffff80d2f2ef",
+            "handler": "0xffffffff80d2fb4c"
+          },
+          "get": {
+            "command": "0xc00cae1e",
+            "dispatch": "0xffffffff80d2f37f",
+            "handler": "0xffffffff80d2fd17"
+          }
+        },
+        "variants": [
+          {
+            "image": "7.01.01.elf",
+            "kernel_sha256": "9b277a1d03a23c1c0a0627d18d072e6150d943cc83ba93d128a46914240b05da",
+            "gpu_query": "0x4068ae01",
+            "gpu_query_dispatch": "0xffffffff80d2f3c1",
+            "gpu_mhz_store": "0xffffffff80d2f4ea",
+            "gpu_set_command": "0x8004ae17",
+            "gpu_set_handler": "0xffffffff80d2fa55",
+            "cpu": {
+              "set": {
+                "command": "0x8008ae1d",
+                "dispatch": "0xffffffff80d2f2ef",
+                "handler": "0xffffffff80d2fb4c"
+              },
+              "get": {
+                "command": "0xc00cae1e",
+                "dispatch": "0xffffffff80d2f37f",
+                "handler": "0xffffffff80d2fd17"
+              }
+            }
+          }
+        ]
+      },
+      "libkernel_sha256": "c5469eba2c9e38ecbf02428204e76391751c640898d133b00c63daf6d76451be",
+      "appinfo_export": "0x22450",
+      "appinfo_size": 88
+    },
+    {
+      "sha256": "966b945f445da6caa39a69df3540757f56b7fdf8e2f998fbe77b57987c40ce26",
+      "fields": [
+        5934943,
+        620,
+        0
+      ],
+      "before": "c0e8cb610f01498b76104c89ef4c89e2",
+      "after": "85c00f",
+      "attribute_stores": [
+        "0x5469ac",
+        "0x54abe7"
+      ],
+      "mp1": {
+        "kernel_sha256": "9b277a1d03a23c1c0a0627d18d072e6150d943cc83ba93d128a46914240b05da",
+        "gpu_query": "0x4068ae01",
+        "gpu_query_dispatch": "0xffffffff80d2f3c1",
+        "gpu_mhz_store": "0xffffffff80d2f4ea",
+        "gpu_set_command": "0x8004ae17",
+        "gpu_set_handler": "0xffffffff80d2fa55",
+        "cpu": {
+          "set": {
+            "command": "0x8008ae1d",
+            "dispatch": "0xffffffff80d2f2ef",
+            "handler": "0xffffffff80d2fb4c"
+          },
+          "get": {
+            "command": "0xc00cae1e",
+            "dispatch": "0xffffffff80d2f37f",
+            "handler": "0xffffffff80d2fd17"
+          }
+        },
+        "variants": [
+          {
+            "image": "7.01.01.elf",
+            "kernel_sha256": "9b277a1d03a23c1c0a0627d18d072e6150d943cc83ba93d128a46914240b05da",
+            "gpu_query": "0x4068ae01",
+            "gpu_query_dispatch": "0xffffffff80d2f3c1",
+            "gpu_mhz_store": "0xffffffff80d2f4ea",
+            "gpu_set_command": "0x8004ae17",
+            "gpu_set_handler": "0xffffffff80d2fa55",
+            "cpu": {
+              "set": {
+                "command": "0x8008ae1d",
+                "dispatch": "0xffffffff80d2f2ef",
+                "handler": "0xffffffff80d2fb4c"
+              },
+              "get": {
+                "command": "0xc00cae1e",
+                "dispatch": "0xffffffff80d2f37f",
+                "handler": "0xffffffff80d2fd17"
+              }
+            }
+          }
+        ]
+      },
+      "libkernel_sha256": "c5469eba2c9e38ecbf02428204e76391751c640898d133b00c63daf6d76451be",
+      "appinfo_export": "0x22450",
+      "appinfo_size": 88
+    }
+  ],
+  "7.20": [
+    {
+      "sha256": "26568c3a79bc3eab43c2182dfebf9916f595c6edcaed25a47c27ec08d692aff6",
+      "fields": [
+        5934975,
+        620,
+        0
+      ],
+      "before": "c0e84b6b0f01498b76104c89ef4c89e2",
+      "after": "85c00f",
+      "attribute_stores": [
+        "0x5469cc",
+        "0x54ac07"
+      ],
+      "mp1": {
+        "kernel_sha256": "74f14fed6a5bcd098a234cfa0b92f423259c2b3b7d9f6f2a8c814f31e51033c7",
+        "gpu_query": "0x4068ae01",
+        "gpu_query_dispatch": "0xffffffff80d303c1",
+        "gpu_mhz_store": "0xffffffff80d304ea",
+        "gpu_set_command": "0x8004ae17",
+        "gpu_set_handler": "0xffffffff80d30a55",
+        "cpu": {
+          "set": {
+            "command": "0x8008ae1d",
+            "dispatch": "0xffffffff80d302ef",
+            "handler": "0xffffffff80d30b4c"
+          },
+          "get": {
+            "command": "0xc00cae1e",
+            "dispatch": "0xffffffff80d3037f",
+            "handler": "0xffffffff80d30d17"
+          }
+        }
+      },
+      "libkernel_sha256": "4fb5fe1e308408e3c81af5da0e485a612bb8cfde95ab3e0d9373cda0c7e07aa5",
+      "appinfo_export": "0x22450",
+      "appinfo_size": 88
+    }
+  ],
+  "7.40": [
+    {
+      "sha256": "3f830b23a0574df6885ab918ef6d2a1fecca548927612e3a22807092cc4e4851",
+      "fields": [
+        5954159,
+        620,
+        0
+      ],
+      "before": "c0e8fbfa0f01498b76104c89ef4c89e2",
+      "after": "85c00f",
+      "attribute_stores": [
+        "0x54b4bc",
+        "0x54f6f7"
+      ],
+      "mp1": {
+        "kernel_sha256": "ddff932cf438ffa7d1a74845753fd9449fe1925f3d864f526acb279f08ced28d",
+        "gpu_query": "0x4068ae01",
+        "gpu_query_dispatch": "0xffffffff80d303c1",
+        "gpu_mhz_store": "0xffffffff80d304ea",
+        "gpu_set_command": "0x8004ae17",
+        "gpu_set_handler": "0xffffffff80d30a55",
+        "cpu": {
+          "set": {
+            "command": "0x8008ae1d",
+            "dispatch": "0xffffffff80d302ef",
+            "handler": "0xffffffff80d30b4c"
+          },
+          "get": {
+            "command": "0xc00cae1e",
+            "dispatch": "0xffffffff80d3037f",
+            "handler": "0xffffffff80d30d17"
+          }
+        }
+      },
+      "libkernel_sha256": "dc0c1989483be98a5a4b01b30471da11f6af46d3a237b1d172051069939c30f2",
+      "appinfo_export": "0x22450",
+      "appinfo_size": 88
+    }
+  ],
+  "7.60": [
+    {
+      "sha256": "86ba160d6d7374ef7349e041ccb8f95db1d99383c38eda2253165891baa98fbe",
+      "fields": [
+        5954159,
+        620,
+        0
+      ],
+      "before": "c0e8db301001498b76104c89ef4c89e2",
+      "after": "85c00f",
+      "attribute_stores": [
+        "0x54b4bc",
+        "0x54f6f7"
+      ],
+      "mp1": {
+        "kernel_sha256": "f5b9d9db3d905c437b06930e716fcfa821f8340300cd14d7b4ca6c29fc2a2ada",
+        "gpu_query": "0x4068ae01",
+        "gpu_query_dispatch": "0xffffffff80d309d1",
+        "gpu_mhz_store": "0xffffffff80d30afa",
+        "gpu_set_command": "0x8004ae17",
+        "gpu_set_handler": "0xffffffff80d31065",
+        "cpu": {
+          "set": {
+            "command": "0x8008ae1d",
+            "dispatch": "0xffffffff80d308ff",
+            "handler": "0xffffffff80d3115c"
+          },
+          "get": {
+            "command": "0xc00cae1e",
+            "dispatch": "0xffffffff80d3098f",
+            "handler": "0xffffffff80d31327"
+          }
+        }
+      },
+      "libkernel_sha256": "d2b3b169f8df51de569452c1396f24570872057c767d1e4181fc95594b04847c",
+      "appinfo_export": "0x22450",
+      "appinfo_size": 88
+    }
+  ],
+  "7.61": [
+    {
+      "sha256": "4f854582afb2b0f6e5bcf45af1689f91b27cb7d3b34ede65743257fef5c4a880",
+      "fields": [
+        5954159,
+        620,
+        0
+      ],
+      "before": "c0e8db301001498b76104c89ef4c89e2",
+      "after": "85c00f",
+      "attribute_stores": [
+        "0x54b4bc",
+        "0x54f6f7"
+      ],
+      "mp1": {
+        "kernel_sha256": "aef3a86bae3272c4f1e0c0b9521a5d974507fa82414150d6b7dccdfecec6b230",
+        "gpu_query": "0x4068ae01",
+        "gpu_query_dispatch": "0xffffffff80d309d1",
+        "gpu_mhz_store": "0xffffffff80d30afa",
+        "gpu_set_command": "0x8004ae17",
+        "gpu_set_handler": "0xffffffff80d31065",
+        "cpu": {
+          "set": {
+            "command": "0x8008ae1d",
+            "dispatch": "0xffffffff80d308ff",
+            "handler": "0xffffffff80d3115c"
+          },
+          "get": {
+            "command": "0xc00cae1e",
+            "dispatch": "0xffffffff80d3098f",
+            "handler": "0xffffffff80d31327"
+          }
+        }
+      },
+      "libkernel_sha256": "077abbdf7a655ed945bd8a92ca6938735cda71458b8d3b5c9332def58c91ca2a",
+      "appinfo_export": "0x22450",
+      "appinfo_size": 88
+    }
+  ],
+  "8.00": [
+    {
+      "sha256": "f02f7cfb856f5f593c4f170fe670873c1b6f3c4520b6253463a9f97cc12342d4",
+      "fields": [
+        6109621,
+        620,
+        0
+      ],
+      "before": "8b8540ffffff4c89ef4c89e2488b7010",
+      "after": "85c00f",
+      "attribute_stores": [
+        "0x577c9f",
+        "0x57bb6e"
+      ],
+      "mp1": {
+        "kernel_sha256": "2a3812f3b0168c2bb51c5922a4d31d97adf8fa9237f0531b4abd4989b4ec7869",
+        "gpu_query": "0x4068ae01",
+        "gpu_query_dispatch": "0xffffffff80d4857e",
+        "gpu_mhz_store": "0xffffffff80d48695",
+        "gpu_set_command": "0x8004ae17",
+        "gpu_set_handler": "0xffffffff80d48bef",
+        "cpu": {
+          "set": {
+            "command": "0x8008ae1d",
+            "dispatch": "0xffffffff80d484ad",
+            "handler": "0xffffffff80d48ce3"
+          },
+          "get": {
+            "command": "0xc00cae1e",
+            "dispatch": "0xffffffff80d4853c",
+            "handler": "0xffffffff80d48eaa"
+          }
+        }
+      },
+      "libkernel_sha256": "2bc7126cef9e75b9ac155215b059ebb4ddb7433be03e6e20f71f88d99156f28c",
+      "appinfo_export": "0x225e0",
+      "appinfo_size": 88
+    }
+  ],
+  "8.20": [
+    {
+      "sha256": "2a559319c5a65da246fde48ac2c3d7b5182236dcac4ccb42bd42c1317aadadbc",
+      "fields": [
+        6113925,
+        620,
+        0
+      ],
+      "before": "8b8540ffffff4c89ef4c89e2488b7010",
+      "after": "85c00f",
+      "attribute_stores": [
+        "0x578d6f",
+        "0x57cc3e"
+      ],
+      "mp1": {
+        "kernel_sha256": "48c5c909db0d2da4606814460f2ce925580be250c7fdb4040572179917844820",
+        "gpu_query": "0x4068ae01",
+        "gpu_query_dispatch": "0xffffffff80d49a0e",
+        "gpu_mhz_store": "0xffffffff80d49b25",
+        "gpu_set_command": "0x8004ae17",
+        "gpu_set_handler": "0xffffffff80d4a07f",
+        "cpu": {
+          "set": {
+            "command": "0x8008ae1d",
+            "dispatch": "0xffffffff80d4993d",
+            "handler": "0xffffffff80d4a173"
+          },
+          "get": {
+            "command": "0xc00cae1e",
+            "dispatch": "0xffffffff80d499cc",
+            "handler": "0xffffffff80d4a33a"
+          }
+        },
+        "variants": [
+          {
+            "image": "8.20.02.elf",
+            "kernel_sha256": "48c5c909db0d2da4606814460f2ce925580be250c7fdb4040572179917844820",
+            "gpu_query": "0x4068ae01",
+            "gpu_query_dispatch": "0xffffffff80d49a0e",
+            "gpu_mhz_store": "0xffffffff80d49b25",
+            "gpu_set_command": "0x8004ae17",
+            "gpu_set_handler": "0xffffffff80d4a07f",
+            "cpu": {
+              "set": {
+                "command": "0x8008ae1d",
+                "dispatch": "0xffffffff80d4993d",
+                "handler": "0xffffffff80d4a173"
+              },
+              "get": {
+                "command": "0xc00cae1e",
+                "dispatch": "0xffffffff80d499cc",
+                "handler": "0xffffffff80d4a33a"
+              }
+            }
+          }
+        ]
+      },
+      "libkernel_sha256": "a9f66b0d336af6cc9387f6e49219eb2365bacbaafa52938d42239802a08b280b",
+      "appinfo_export": "0x225e0",
+      "appinfo_size": 88
+    },
+    {
+      "sha256": "2a559319c5a65da246fde48ac2c3d7b5182236dcac4ccb42bd42c1317aadadbc",
+      "fields": [
+        6113925,
+        620,
+        0
+      ],
+      "before": "8b8540ffffff4c89ef4c89e2488b7010",
+      "after": "85c00f",
+      "attribute_stores": [
+        "0x578d6f",
+        "0x57cc3e"
+      ],
+      "mp1": {
+        "kernel_sha256": "48c5c909db0d2da4606814460f2ce925580be250c7fdb4040572179917844820",
+        "gpu_query": "0x4068ae01",
+        "gpu_query_dispatch": "0xffffffff80d49a0e",
+        "gpu_mhz_store": "0xffffffff80d49b25",
+        "gpu_set_command": "0x8004ae17",
+        "gpu_set_handler": "0xffffffff80d4a07f",
+        "cpu": {
+          "set": {
+            "command": "0x8008ae1d",
+            "dispatch": "0xffffffff80d4993d",
+            "handler": "0xffffffff80d4a173"
+          },
+          "get": {
+            "command": "0xc00cae1e",
+            "dispatch": "0xffffffff80d499cc",
+            "handler": "0xffffffff80d4a33a"
+          }
+        },
+        "variants": [
+          {
+            "image": "8.20.02.elf",
+            "kernel_sha256": "48c5c909db0d2da4606814460f2ce925580be250c7fdb4040572179917844820",
+            "gpu_query": "0x4068ae01",
+            "gpu_query_dispatch": "0xffffffff80d49a0e",
+            "gpu_mhz_store": "0xffffffff80d49b25",
+            "gpu_set_command": "0x8004ae17",
+            "gpu_set_handler": "0xffffffff80d4a07f",
+            "cpu": {
+              "set": {
+                "command": "0x8008ae1d",
+                "dispatch": "0xffffffff80d4993d",
+                "handler": "0xffffffff80d4a173"
+              },
+              "get": {
+                "command": "0xc00cae1e",
+                "dispatch": "0xffffffff80d499cc",
+                "handler": "0xffffffff80d4a33a"
+              }
+            }
+          }
+        ]
+      },
+      "libkernel_sha256": "a9f66b0d336af6cc9387f6e49219eb2365bacbaafa52938d42239802a08b280b",
+      "appinfo_export": "0x225e0",
+      "appinfo_size": 88
+    }
+  ],
+  "8.40": [
+    {
+      "sha256": "29cb4ca67584612aa27fa9c259ac7f0fc2a0daf6d4d3bf572bf8d9351e3c8f84",
+      "fields": [
+        6113925,
+        620,
+        0
+      ],
+      "before": "8b8540ffffff4c89ef4c89e2488b7010",
+      "after": "85c00f",
+      "attribute_stores": [
+        "0x578d6f",
+        "0x57cc3e"
+      ],
+      "mp1": {
+        "kernel_sha256": "c1f2de3676cfe2f7f0496549041f22c30111ed1d297e3e25ff9306758a3b3cf2",
+        "gpu_query": "0x4068ae01",
+        "gpu_query_dispatch": "0xffffffff80d49c7e",
+        "gpu_mhz_store": "0xffffffff80d49d95",
+        "gpu_set_command": "0x8004ae17",
+        "gpu_set_handler": "0xffffffff80d4a2ef",
+        "cpu": {
+          "set": {
+            "command": "0x8008ae1d",
+            "dispatch": "0xffffffff80d49bad",
+            "handler": "0xffffffff80d4a3e3"
+          },
+          "get": {
+            "command": "0xc00cae1e",
+            "dispatch": "0xffffffff80d49c3c",
+            "handler": "0xffffffff80d4a5aa"
+          }
+        }
+      },
+      "libkernel_sha256": "46786e8a32c50519bf593eb4baf9d80af867f026a8e0def19affdc54de8565de",
+      "appinfo_export": "0x225e0",
+      "appinfo_size": 88
+    }
+  ],
+  "8.60": [
+    {
+      "sha256": "2f9dda62b824e17cee1ef3110b2c8d151effe36090a4dc5f1fac8830a22c9ae0",
+      "fields": [
+        6113381,
+        620,
+        0
+      ],
+      "before": "8b8540ffffff4c89ef4c89e2488b7010",
+      "after": "85c00f",
+      "attribute_stores": [
+        "0x578b4f",
+        "0x57ca1e"
+      ],
+      "mp1": {
+        "kernel_sha256": "651b24a9859002ebd86a6beeb38550b21f892bede38b6f51e03569104235304c",
+        "gpu_query": "0x4068ae01",
+        "gpu_query_dispatch": "0xffffffff80d49efe",
+        "gpu_mhz_store": "0xffffffff80d4a015",
+        "gpu_set_command": "0x8004ae17",
+        "gpu_set_handler": "0xffffffff80d4a56f",
+        "cpu": {
+          "set": {
+            "command": "0x8008ae1d",
+            "dispatch": "0xffffffff80d49e2d",
+            "handler": "0xffffffff80d4a663"
+          },
+          "get": {
+            "command": "0xc00cae1e",
+            "dispatch": "0xffffffff80d49ebc",
+            "handler": "0xffffffff80d4a82a"
+          }
+        }
+      },
+      "libkernel_sha256": "c85a37d3c3b1fee1064f1a2c9559dae462a0c2577a998b4f8b99035fbd015695",
+      "appinfo_export": "0x225e0",
+      "appinfo_size": 88
+    }
+  ],
+  "9.00": [
+    {
+      "sha256": "d61307d563f2934914089e6f300914884f7af45304170761b6808a4f34556a73",
+      "fields": [
+        6328943,
+        620,
+        1
+      ],
+      "before": "ffff488d75a04c89ef4c89e1488b5010",
+      "after": "4189c7",
+      "attribute_stores": [
+        "0x5ac720",
+        "0x5b04fa"
+      ],
+      "mp1": {
+        "kernel_sha256": "08e2391844b7952eb2017fd85e8d170d260feba366b7ebf4cc4beb15e98d2494",
+        "gpu_query": "0x406cae01",
+        "gpu_query_dispatch": "0xffffffff80d761ab",
+        "gpu_mhz_store": "0xffffffff80d762c9",
+        "gpu_set_command": "0x8004ae17",
+        "gpu_set_handler": "0xffffffff80d7684d",
+        "cpu": {
+          "set": {
+            "command": "0x8008ae1d",
+            "dispatch": "0xffffffff80d760dd",
+            "handler": "0xffffffff80d76924"
+          },
+          "get": {
+            "command": "0xc00cae1e",
+            "dispatch": "0xffffffff80d76169",
+            "handler": "0xffffffff80d76ad7"
+          }
+        }
+      },
+      "libkernel_sha256": "a4a482da8116c73093864e0dec395e58bda48b0b6292b5618e99eb50bbc36e97",
+      "appinfo_export": "0x22b40",
+      "appinfo_size": 88
+    }
+  ],
+  "9.05": [
+    {
+      "sha256": "53d623a6e866b4ca7059bc1f6a81c1a8bf1a753d38a1787c133fe842a6106221",
+      "fields": [
+        6328943,
+        620,
+        1
+      ],
+      "before": "ffff488d75a04c89ef4c89e1488b5010",
+      "after": "4189c7",
+      "attribute_stores": [
+        "0x5ac720",
+        "0x5b04fa"
+      ],
+      "mp1": {
+        "kernel_sha256": "0cd969664b09be7b9fa52b4ecd627dea19317cb16c96befcbc961776eba40705",
+        "gpu_query": "0x406cae01",
+        "gpu_query_dispatch": "0xffffffff80d773fb",
+        "gpu_mhz_store": "0xffffffff80d77519",
+        "gpu_set_command": "0x8004ae17",
+        "gpu_set_handler": "0xffffffff80d77a9d",
+        "cpu": {
+          "set": {
+            "command": "0x8008ae1d",
+            "dispatch": "0xffffffff80d7732d",
+            "handler": "0xffffffff80d77b74"
+          },
+          "get": {
+            "command": "0xc00cae1e",
+            "dispatch": "0xffffffff80d773b9",
+            "handler": "0xffffffff80d77d27"
+          }
+        }
+      },
+      "libkernel_sha256": "5540d8b848b620f1ce3c0f5df1e81d1de83759606cb44f619ab426317e8a3d83",
+      "appinfo_export": "0x22b40",
+      "appinfo_size": 88
+    }
+  ],
+  "9.20": [
+    {
+      "sha256": "30e6ece13297bcdf5b42687d82c6f0db3d0a7afe8483e9a8dc2b36b0de922579",
+      "fields": [
+        6328207,
+        620,
+        1
+      ],
+      "before": "ffff488d75a04c89ef4c89e1488b5010",
+      "after": "4189c7",
+      "attribute_stores": [
+        "0x5ac440",
+        "0x5b021a"
+      ],
+      "mp1": {
+        "kernel_sha256": "e45e13e57b88ff16ff753940996f94d8e763bcfff2628d4e8de619ec49f884cd",
+        "gpu_query": "0x406cae01",
+        "gpu_query_dispatch": "0xffffffff80d761eb",
+        "gpu_mhz_store": "0xffffffff80d76309",
+        "gpu_set_command": "0x8004ae17",
+        "gpu_set_handler": "0xffffffff80d7688d",
+        "cpu": {
+          "set": {
+            "command": "0x8008ae1d",
+            "dispatch": "0xffffffff80d7611d",
+            "handler": "0xffffffff80d76964"
+          },
+          "get": {
+            "command": "0xc00cae1e",
+            "dispatch": "0xffffffff80d761a9",
+            "handler": "0xffffffff80d76b17"
+          }
+        }
+      },
+      "libkernel_sha256": "be2afca788bf6081bdfab51c34e87d267b272897f87b23c2041aca14241fa3ea",
+      "appinfo_export": "0x22b40",
+      "appinfo_size": 88
+    }
+  ],
+  "9.40": [
+    {
+      "sha256": "b3fe46e8cb25b57ce8d56eb55a45b50d6563953d8bad9887e8acc6874dac3583",
+      "fields": [
+        6329951,
+        620,
+        1
+      ],
+      "before": "ffff488d75a04c89ef4c89e1488b5010",
+      "after": "4189c7",
+      "attribute_stores": [
+        "0x5acb10",
+        "0x5b08ea"
+      ],
+      "mp1": {
+        "kernel_sha256": "7eda52aa59f3072526981cdaefe74bfb8bf37326992e7d19349ca0403b134cc3",
+        "gpu_query": "0x406cae01",
+        "gpu_query_dispatch": "0xffffffff80d7675b",
+        "gpu_mhz_store": "0xffffffff80d76879",
+        "gpu_set_command": "0x8004ae17",
+        "gpu_set_handler": "0xffffffff80d76dfd",
+        "cpu": {
+          "set": {
+            "command": "0x8008ae1d",
+            "dispatch": "0xffffffff80d7668d",
+            "handler": "0xffffffff80d76ed4"
+          },
+          "get": {
+            "command": "0xc00cae1e",
+            "dispatch": "0xffffffff80d76719",
+            "handler": "0xffffffff80d77087"
+          }
+        }
+      },
+      "libkernel_sha256": "6a1f27b97f521aa8ba31274b1396b6a69f2c8a0f8a164cfa9604d4be4ce485e8",
+      "appinfo_export": "0x22b40",
+      "appinfo_size": 88
+    }
+  ],
+  "9.60": [
+    {
+      "sha256": "0a2b361f034bf67bd44e3e78c4a79c638ef7f2fbbbe2e594e07808096fe39a57",
+      "fields": [
+        6330063,
+        620,
+        1
+      ],
+      "before": "ffff488d75a04c89ef4c89e1488b5010",
+      "after": "4189c7",
+      "attribute_stores": [
+        "0x5acb80",
+        "0x5b095a"
+      ],
+      "mp1": {
+        "kernel_sha256": "04e7bdb0f6ff4a7a260a4a88a3c939b6e2dfc98ac4d5a278c2974f68da8567e9",
+        "gpu_query": "0x406cae01",
+        "gpu_query_dispatch": "0xffffffff80d7693b",
+        "gpu_mhz_store": "0xffffffff80d76a59",
+        "gpu_set_command": "0x8004ae17",
+        "gpu_set_handler": "0xffffffff80d76fdd",
+        "cpu": {
+          "set": {
+            "command": "0x8008ae1d",
+            "dispatch": "0xffffffff80d7686d",
+            "handler": "0xffffffff80d770b4"
+          },
+          "get": {
+            "command": "0xc00cae1e",
+            "dispatch": "0xffffffff80d768f9",
+            "handler": "0xffffffff80d77267"
+          }
+        }
+      },
+      "libkernel_sha256": "4a6a8285adf96085307b7ff4913d9155a2f7c9ddc0a38644f56c0778d32f3129",
+      "appinfo_export": "0x22b40",
+      "appinfo_size": 88
+    }
+  ],
+  "10.00": [
+    {
+      "sha256": "e2b8bc662e72f1eaccd9753742a18041a6e04325a43ed77abf6e15e704a93d76",
+      "fields": [
+        6314700,
+        620,
+        1
+      ],
+      "before": "ffff488d75a04c89ef4c89f9488b5010",
+      "after": "4189c4",
+      "attribute_stores": [
+        "0x5abbc5",
+        "0x5af8a6"
+      ],
+      "mp1": {
+        "kernel_sha256": "1e2e55bbd67ae52311f742b01440ec180493286b98ab2910404b2d0fa717d17f",
+        "gpu_query": "0x406cae01",
+        "gpu_query_dispatch": "0xffffffff80d96b88",
+        "gpu_mhz_store": "0xffffffff80d96ca9",
+        "gpu_set_command": "0x8004ae17",
+        "gpu_set_handler": "0xffffffff80d96d58",
+        "cpu": {
+          "set": {
+            "command": "0x8008ae1d",
+            "dispatch": "0xffffffff80d96abc",
+            "handler": "0xffffffff80d9747c"
+          },
+          "get": {
+            "command": "0xc00cae1e",
+            "dispatch": "0xffffffff80d96b47",
+            "handler": "0xffffffff80d9740c"
+          }
+        }
+      },
+      "libkernel_sha256": "91c111d2491d3c5d521c114a0fff1035126d21bedca781b597038c55cb52c6a9",
+      "appinfo_export": "0x22360",
+      "appinfo_size": 88
+    }
+  ],
+  "10.01": [
+    {
+      "sha256": "29ee8e6a95ac9a3a5626e123addb01824655fc8fd3b8c35b8e2c03b0f66de9d4",
+      "fields": [
+        6314700,
+        620,
+        1
+      ],
+      "before": "ffff488d75a04c89ef4c89f9488b5010",
+      "after": "4189c4",
+      "attribute_stores": [
+        "0x5abbc5",
+        "0x5af8a6"
+      ],
+      "mp1": {
+        "kernel_sha256": "65460387288d8fb0a75fed2e839da2c726ac22f3bc8e0fe30920ef615a0db6b9",
+        "gpu_query": "0x406cae01",
+        "gpu_query_dispatch": "0xffffffff80d96b88",
+        "gpu_mhz_store": "0xffffffff80d96ca9",
+        "gpu_set_command": "0x8004ae17",
+        "gpu_set_handler": "0xffffffff80d96d58",
+        "cpu": {
+          "set": {
+            "command": "0x8008ae1d",
+            "dispatch": "0xffffffff80d96abc",
+            "handler": "0xffffffff80d9747c"
+          },
+          "get": {
+            "command": "0xc00cae1e",
+            "dispatch": "0xffffffff80d96b47",
+            "handler": "0xffffffff80d9740c"
+          }
+        }
+      },
+      "libkernel_sha256": "a30e1973f86492c911e37fcbba725a271e886a27f66481c9c7f743899b32b6d0",
+      "appinfo_export": "0x22360",
+      "appinfo_size": 88
+    }
+  ],
+  "10.20": [
+    {
+      "sha256": "68e7952dcb6f1e10516913d241e11ec6c74c4a0a308a6154ef5a56d31c8ffe62",
+      "fields": [
+        6314700,
+        620,
+        1
+      ],
+      "before": "ffff488d75a04c89ef4c89f9488b5010",
+      "after": "4189c4",
+      "attribute_stores": [
+        "0x5abbc5",
+        "0x5af8a6"
+      ],
+      "mp1": {
+        "kernel_sha256": "558f38fa4efac4e657e5525fd5b6ec0f36813afc8bebc38a87ac4400e8d2b1c0",
+        "gpu_query": "0x406cae01",
+        "gpu_query_dispatch": "0xffffffff80d96e48",
+        "gpu_mhz_store": "0xffffffff80d96f69",
+        "gpu_set_command": "0x8004ae17",
+        "gpu_set_handler": "0xffffffff80d97018",
+        "cpu": {
+          "set": {
+            "command": "0x8008ae1d",
+            "dispatch": "0xffffffff80d96d7c",
+            "handler": "0xffffffff80d9773c"
+          },
+          "get": {
+            "command": "0xc00cae1e",
+            "dispatch": "0xffffffff80d96e07",
+            "handler": "0xffffffff80d976cc"
+          }
+        }
+      },
+      "libkernel_sha256": "c9be2ab19f7561c94c3e89b6e9c066a3c5ded8c067f42e3b18cc4ecf61c2dcdd",
+      "appinfo_export": "0x22360",
+      "appinfo_size": 88
+    }
+  ],
+  "10.40": [
+    {
+      "sha256": "2100bbddb46565b7ccb2d64ea7587ec0fd36bf4c3ed30d70ef592936a3a5dd64",
+      "fields": [
+        6314524,
+        620,
+        1
+      ],
+      "before": "ffff488d75a04c89ef4c89f9488b5010",
+      "after": "4189c4",
+      "attribute_stores": [
+        "0x5abb15",
+        "0x5af7f6"
+      ],
+      "mp1": {
+        "kernel_sha256": "85f6a162c7c215dbde102079181fc641c6fcf2a10b3dc83fa2c12abb6d7a6dd4",
+        "gpu_query": "0x406cae01",
+        "gpu_query_dispatch": "0xffffffff80d96e48",
+        "gpu_mhz_store": "0xffffffff80d96f69",
+        "gpu_set_command": "0x8004ae17",
+        "gpu_set_handler": "0xffffffff80d97018",
+        "cpu": {
+          "set": {
+            "command": "0x8008ae1d",
+            "dispatch": "0xffffffff80d96d7c",
+            "handler": "0xffffffff80d9773c"
+          },
+          "get": {
+            "command": "0xc00cae1e",
+            "dispatch": "0xffffffff80d96e07",
+            "handler": "0xffffffff80d976cc"
+          }
+        }
+      },
+      "libkernel_sha256": "bac0256e5e2834f68dd86d7e30d8d779a833da248860ee750734063aeb060284",
+      "appinfo_export": "0x22360",
+      "appinfo_size": 88
+    }
+  ],
+  "10.60": [
+    {
+      "sha256": "541e84dab47a17c0bce33379d6482cea9e24f11c1bcb48c9b122c26371a665ee",
+      "fields": [
+        6320812,
+        620,
+        1
+      ],
+      "before": "ffff488d75a04c89ef4c89f9488b5010",
+      "after": "4189c4",
+      "attribute_stores": [
+        "0x5ad3a5",
+        "0x5b1086"
+      ],
+      "mp1": {
+        "kernel_sha256": "5cd3d259b2552a83cb952a7e88c5d8523a418018886a41368e81459cc61bcde7",
+        "gpu_query": "0x406cae01",
+        "gpu_query_dispatch": "0xffffffff80d96e28",
+        "gpu_mhz_store": "0xffffffff80d96f49",
+        "gpu_set_command": "0x8004ae17",
+        "gpu_set_handler": "0xffffffff80d96ff8",
+        "cpu": {
+          "set": {
+            "command": "0x8008ae1d",
+            "dispatch": "0xffffffff80d96d5c",
+            "handler": "0xffffffff80d9771c"
+          },
+          "get": {
+            "command": "0xc00cae1e",
+            "dispatch": "0xffffffff80d96de7",
+            "handler": "0xffffffff80d976ac"
+          }
+        }
+      },
+      "libkernel_sha256": "7164f7cb6413b6377c8ef493b5fd0b9df53478287eaa54629e55f446fce5711f",
+      "appinfo_export": "0x22360",
+      "appinfo_size": 88
+    }
+  ],
+  "11.00": [
+    {
+      "sha256": "0a330239c67d1919339a6b7d579648c52b0bd005c277ac301ccb10df110e89e5",
+      "fields": [
+        6714172,
+        500,
+        1
+      ],
+      "before": "5510488bbd50ffffff488d75b04c89e1",
+      "after": "4189c6",
+      "attribute_stores": [
+        "0x60d164",
+        "0x611164"
+      ],
+      "mp1": {
+        "kernel_sha256": "1ba44c7010ef3b9e95b6be9565357774de10c12f5c1062d798c674907ca404ba",
+        "gpu_query": "0x406cae01",
+        "gpu_query_dispatch": "0xffffffff80e0b7e8",
+        "gpu_mhz_store": "0xffffffff80e0b909",
+        "gpu_set_command": "0x8004ae17",
+        "gpu_set_handler": "0xffffffff80e0b9b8",
+        "cpu": {
+          "set": {
+            "command": "0x8008ae1d",
+            "dispatch": "0xffffffff80e0b71c",
+            "handler": "0xffffffff80e0c0dc"
+          },
+          "get": {
+            "command": "0xc00cae1e",
+            "dispatch": "0xffffffff80e0b7a7",
+            "handler": "0xffffffff80e0c06c"
+          }
+        }
+      },
+      "libkernel_sha256": "ce0bb35b181e76a90f743037743b682bdf07efe4c15d78b6628363c484eac4ff",
+      "appinfo_export": "0x227d0",
+      "appinfo_size": 88
+    }
+  ],
+  "11.20": [
+    {
+      "sha256": "01465df0de5fca77b6695fe027ff75290fce99cc8b3e9956f1cdb646488ae099",
+      "fields": [
+        6714540,
+        500,
+        1
+      ],
+      "before": "5510488bbd50ffffff488d75b04c89e1",
+      "after": "4189c6",
+      "attribute_stores": [
+        "0x60d2d4",
+        "0x6112d4"
+      ],
+      "mp1": {
+        "kernel_sha256": "d5a74067e158b82c88694c5632b9fdfe033bc9b9cf46db4c06ffd9924f3d1fc5",
+        "gpu_query": "0x406cae01",
+        "gpu_query_dispatch": "0xffffffff80e0b7e8",
+        "gpu_mhz_store": "0xffffffff80e0b909",
+        "gpu_set_command": "0x8004ae17",
+        "gpu_set_handler": "0xffffffff80e0b9b8",
+        "cpu": {
+          "set": {
+            "command": "0x8008ae1d",
+            "dispatch": "0xffffffff80e0b71c",
+            "handler": "0xffffffff80e0c0dc"
+          },
+          "get": {
+            "command": "0xc00cae1e",
+            "dispatch": "0xffffffff80e0b7a7",
+            "handler": "0xffffffff80e0c06c"
+          }
+        }
+      },
+      "libkernel_sha256": "7892bac994d226c17ef1b3a1ceb23d3db732a8219f661bb7c0d98769b5d26c7e",
+      "appinfo_export": "0x227d0",
+      "appinfo_size": 88
+    }
+  ],
+  "11.40": [
+    {
+      "sha256": "e14ce5c09b7e3e077b4813f0f2b5d7c4b1f73f97d60670c9e213bbbcbeabd68c",
+      "fields": [
+        6718604,
+        500,
+        1
+      ],
+      "before": "5510488bbd50ffffff488d75b04c89e1",
+      "after": "4189c6",
+      "attribute_stores": [
+        "0x60e2b4",
+        "0x6122b4"
+      ],
+      "mp1": {
+        "kernel_sha256": "811a96acae35d6457a4862953c65031c738dd0967b423a37445842e089e05f89",
+        "gpu_query": "0x406cae01",
+        "gpu_query_dispatch": "0xffffffff80e0c3d8",
+        "gpu_mhz_store": "0xffffffff80e0c4f9",
+        "gpu_set_command": "0x8004ae17",
+        "gpu_set_handler": "0xffffffff80e0c5a8",
+        "cpu": {
+          "set": {
+            "command": "0x8008ae1d",
+            "dispatch": "0xffffffff80e0c30c",
+            "handler": "0xffffffff80e0cccc"
+          },
+          "get": {
+            "command": "0xc00cae1e",
+            "dispatch": "0xffffffff80e0c397",
+            "handler": "0xffffffff80e0cc5c"
+          }
+        }
+      },
+      "libkernel_sha256": "721d18210a041de4c1873ec80801c15201c0cd56177a0f3b10a0da0f893f3d4d",
+      "appinfo_export": "0x227d0",
+      "appinfo_size": 88
+    }
+  ],
+  "11.60": [
+    {
+      "sha256": "88c1d737bce76378a72b25083c50867331de0643f50d86e3133fb03dde193d65",
+      "fields": [
+        6749948,
+        500,
+        1
+      ],
+      "before": "5510488bbd50ffffff488d75b04c89e1",
+      "after": "4189c6",
+      "attribute_stores": [
+        "0x615d24",
+        "0x619d24"
+      ],
+      "mp1": {
+        "kernel_sha256": "aa64cd8032a7eeb6ed43356929675380a2203e850597d58ebefe04d1dcf6eb87",
+        "gpu_query": "0x406cae01",
+        "gpu_query_dispatch": "0xffffffff80e0bf98",
+        "gpu_mhz_store": "0xffffffff80e0c0b9",
+        "gpu_set_command": "0x8004ae17",
+        "gpu_set_handler": "0xffffffff80e0c168",
+        "cpu": {
+          "set": {
+            "command": "0x8008ae1d",
+            "dispatch": "0xffffffff80e0becc",
+            "handler": "0xffffffff80e0c88c"
+          },
+          "get": {
+            "command": "0xc00cae1e",
+            "dispatch": "0xffffffff80e0bf57",
+            "handler": "0xffffffff80e0c81c"
+          }
+        }
+      },
+      "libkernel_sha256": "a3a11872dad73fddb24b3b6015f0353de6ca31fe9e60c6a8719ce1f886571bdb",
+      "appinfo_export": "0x227d0",
+      "appinfo_size": 88
+    }
+  ],
+  "12.00": [
+    {
+      "sha256": "255937f67245c3cea0291db41ae81cd79e5770b9c6bfc87581e0c8058b33c10a",
+      "fields": [
+        6832508,
+        500,
+        1
+      ],
+      "before": "bd58ffffff488b8d68ffffff488d75b0",
+      "after": "4189c6",
+      "attribute_stores": [
+        "0x62974b",
+        "0x62d803"
+      ],
+      "mp1": {
+        "kernel_sha256": "638ece898d799fc85e8ddb31f16490f4eaa955f50668402259505ecdae26025a",
+        "gpu_query": "0x406cae01",
+        "gpu_query_dispatch": "0xffffffff80e2b128",
+        "gpu_mhz_store": "0xffffffff80e2b249",
+        "gpu_set_command": "0x8004ae17",
+        "gpu_set_handler": "0xffffffff80e2b2f8",
+        "cpu": {
+          "set": {
+            "command": "0x8008ae1d",
+            "dispatch": "0xffffffff80e2b05c",
+            "handler": "0xffffffff80e2ba1c"
+          },
+          "get": {
+            "command": "0xc00cae1e",
+            "dispatch": "0xffffffff80e2b0e7",
+            "handler": "0xffffffff80e2b9ac"
+          }
+        }
+      },
+      "libkernel_sha256": "d1d1aa243b549b560d2b2a8a9298335ae47e1474f32ac2ef56073908f09a34c6",
+      "appinfo_export": "0x22920",
+      "appinfo_size": 88
+    }
+  ],
+  "12.02": [
+    {
+      "sha256": "c191290534f15ea1cd7ac402b3a2ef70963de66862b6197c62f37e55fc440460",
+      "fields": [
+        6832508,
+        500,
+        1
+      ],
+      "before": "bd58ffffff488b8d68ffffff488d75b0",
+      "after": "4189c6",
+      "attribute_stores": [
+        "0x62974b",
+        "0x62d803"
+      ],
+      "mp1": {
+        "kernel_sha256": "b71c86d58622ea599e4fc448c02ff63a25e54ef67b78627a40c378f5ac57ed9b",
+        "gpu_query": "0x406cae01",
+        "gpu_query_dispatch": "0xffffffff80e2b128",
+        "gpu_mhz_store": "0xffffffff80e2b249",
+        "gpu_set_command": "0x8004ae17",
+        "gpu_set_handler": "0xffffffff80e2b2f8",
+        "cpu": {
+          "set": {
+            "command": "0x8008ae1d",
+            "dispatch": "0xffffffff80e2b05c",
+            "handler": "0xffffffff80e2ba1c"
+          },
+          "get": {
+            "command": "0xc00cae1e",
+            "dispatch": "0xffffffff80e2b0e7",
+            "handler": "0xffffffff80e2b9ac"
+          }
+        }
+      },
+      "libkernel_sha256": "be1687c9d8e01cb963207c6f027b4e5a7612eb4dfdbc201f3548bc910247a72e",
+      "appinfo_export": "0x22920",
+      "appinfo_size": 88
+    }
+  ],
+  "12.20": [
+    {
+      "sha256": "91dd170d8338c78ab2d10798ef00ad539117e19063674d6293e416ee509902d0",
+      "fields": [
+        6832508,
+        500,
+        1
+      ],
+      "before": "bd58ffffff488b8d68ffffff488d75b0",
+      "after": "4189c6",
+      "attribute_stores": [
+        "0x62974b",
+        "0x62d803"
+      ],
+      "mp1": {
+        "kernel_sha256": "d7cf30466215566d9c89aae4b0693f5d749d3348f433394ddb1a8b8578457ac2",
+        "gpu_query": "0x406cae01",
+        "gpu_query_dispatch": "0xffffffff80e2afa8",
+        "gpu_mhz_store": "0xffffffff80e2b0c9",
+        "gpu_set_command": "0x8004ae17",
+        "gpu_set_handler": "0xffffffff80e2b178",
+        "cpu": {
+          "set": {
+            "command": "0x8008ae1d",
+            "dispatch": "0xffffffff80e2aedc",
+            "handler": "0xffffffff80e2b89c"
+          },
+          "get": {
+            "command": "0xc00cae1e",
+            "dispatch": "0xffffffff80e2af67",
+            "handler": "0xffffffff80e2b82c"
+          }
+        }
+      },
+      "libkernel_sha256": "ece0b39608ff01ec8034e0123d83d63646115eb63dbee0ea26f52d8be8470242",
+      "appinfo_export": "0x22920",
+      "appinfo_size": 88
+    }
+  ],
+  "12.40": [
+    {
+      "sha256": "0b8e874698ceb461d16b12449be0f51d097763bfbf8829364a09809c65c56d66",
+      "fields": [
+        6832508,
+        500,
+        1
+      ],
+      "before": "bd58ffffff488b8d68ffffff488d75b0",
+      "after": "4189c6",
+      "attribute_stores": [
+        "0x62974b",
+        "0x62d803"
+      ],
+      "mp1": {
+        "kernel_sha256": "06628c5d044676be06e277af63fe4522fa97cbd431d864512e23d90e81391320",
+        "gpu_query": "0x406cae01",
+        "gpu_query_dispatch": "0xffffffff80e2afa8",
+        "gpu_mhz_store": "0xffffffff80e2b0c9",
+        "gpu_set_command": "0x8004ae17",
+        "gpu_set_handler": "0xffffffff80e2b178",
+        "cpu": {
+          "set": {
+            "command": "0x8008ae1d",
+            "dispatch": "0xffffffff80e2aedc",
+            "handler": "0xffffffff80e2b89c"
+          },
+          "get": {
+            "command": "0xc00cae1e",
+            "dispatch": "0xffffffff80e2af67",
+            "handler": "0xffffffff80e2b82c"
+          }
+        }
+      },
+      "libkernel_sha256": "ce80a3c4d1b00fb0581dcd4c5ef11c82e4aefc8dbdbc88dbaf29f2cf0bfb57f5",
+      "appinfo_export": "0x229e0",
+      "appinfo_size": 88
+    }
+  ],
+  "12.60": [
+    {
+      "sha256": "f46fcc501572f09fe7b4426a8e716bca68f77ca74caee042109e901e2aa95ea4",
+      "fields": [
+        6837196,
+        500,
+        1
+      ],
+      "before": "bd58ffffff488b8d68ffffff488d75b0",
+      "after": "4189c6",
+      "attribute_stores": [
+        "0x62a99b",
+        "0x62ea53"
+      ],
+      "mp1": {
+        "kernel_sha256": "5c232afcde117dc0f82c88fade5784f3da443c32358cf662907cd0de0adb2232",
+        "gpu_query": "0x406cae01",
+        "gpu_query_dispatch": "0xffffffff80e2b008",
+        "gpu_mhz_store": "0xffffffff80e2b129",
+        "gpu_set_command": "0x8004ae17",
+        "gpu_set_handler": "0xffffffff80e2b1d8",
+        "cpu": {
+          "set": {
+            "command": "0x8008ae1d",
+            "dispatch": "0xffffffff80e2af3c",
+            "handler": "0xffffffff80e2b8fc"
+          },
+          "get": {
+            "command": "0xc00cae1e",
+            "dispatch": "0xffffffff80e2afc7",
+            "handler": "0xffffffff80e2b88c"
+          }
+        }
+      },
+      "libkernel_sha256": "d40350903f4d4c94b4fe4d14d21d59df80253323a1261ba1f0e38da4db4b6177",
+      "appinfo_export": "0x229e0",
+      "appinfo_size": 88
+    }
+  ],
+  "12.70": [
+    {
+      "sha256": "1df0cd6c517a48111da6df4d71207d9d04bf0aadcc50e8abd14a12ed46d5e56a",
+      "fields": [
+        6837196,
+        500,
+        1
+      ],
+      "before": "bd58ffffff488b8d68ffffff488d75b0",
+      "after": "4189c6",
+      "attribute_stores": [
+        "0x62a99b",
+        "0x62ea53"
+      ],
+      "mp1": {
+        "kernel_sha256": "ffa4c5acbeb4e23d4da9d6e1a24ef98a0fc4812a48de556962e62b481e810d2f",
+        "gpu_query": "0x406cae01",
+        "gpu_query_dispatch": "0xffffffff80e2b008",
+        "gpu_mhz_store": "0xffffffff80e2b129",
+        "gpu_set_command": "0x8004ae17",
+        "gpu_set_handler": "0xffffffff80e2b1d8",
+        "cpu": {
+          "set": {
+            "command": "0x8008ae1d",
+            "dispatch": "0xffffffff80e2af3c",
+            "handler": "0xffffffff80e2b8fc"
+          },
+          "get": {
+            "command": "0xc00cae1e",
+            "dispatch": "0xffffffff80e2afc7",
+            "handler": "0xffffffff80e2b88c"
+          }
+        }
+      },
+      "libkernel_sha256": "35a24a41862bc2b5a87661f2ca833fe16bfa81ddb15a612d01bfef3449f9bcb6",
+      "appinfo_export": "0x229e0",
+      "appinfo_size": 88
+    }
+  ],
+  "13.00": [
+    {
+      "sha256": "a36202a3cf1b5d732f32eb65a89a0f54e3f2a10153241822a42871d2454ea3fd",
+      "fields": [
+        7100972,
+        532,
+        1
+      ],
+      "before": "bd58ffffff488b8d68ffffff488d75b0",
+      "after": "4189c6",
+      "attribute_stores": [
+        "0x66b0ca",
+        "0x66f1c3"
+      ],
+      "mp1": {
+        "kernel_sha256": "88246e72e0ad111e74392e46f9fc4cb704976be36ef9b0dbb336c50874807411",
+        "gpu_query": "0x406cae01",
+        "gpu_query_dispatch": "0xffffffff80d943a8",
+        "gpu_mhz_store": "0xffffffff80d944c9",
+        "gpu_set_command": "0x8004ae17",
+        "gpu_set_handler": "0xffffffff80d94578",
+        "cpu": {
+          "set": {
+            "command": "0x8008ae1d",
+            "dispatch": "0xffffffff80d942dc",
+            "handler": "0xffffffff80d94c9d"
+          },
+          "get": {
+            "command": "0xc00cae1e",
+            "dispatch": "0xffffffff80d94367",
+            "handler": "0xffffffff80d94c2c"
+          }
+        }
+      },
+      "libkernel_sha256": "cd9c174870599fb443ce82527a3b4c6180b1df469603151328b9614167d789fc",
+      "appinfo_export": "0x22b00",
+      "appinfo_size": 88
+    }
+  ],
+  "13.20": [
+    {
+      "sha256": "5404103f7d06cd120b5a440b3474c305fe2fda761e42104727b4e2303f34d191",
+      "fields": [
+        7119484,
+        532,
+        1
+      ],
+      "before": "bd58ffffff488b8d68ffffff488d75b0",
+      "after": "4189c6",
+      "attribute_stores": [
+        "0x66f91a",
+        "0x673a13"
+      ],
+      "mp1": {
+        "kernel_sha256": "08bf594999c49e002dec87dd58d6dd4da0f6db347cd7e630d3b49deaee079aab",
+        "gpu_query": "0x406cae01",
+        "gpu_query_dispatch": "0xffffffff80d945a8",
+        "gpu_mhz_store": "0xffffffff80d946c9",
+        "gpu_set_command": "0x8004ae17",
+        "gpu_set_handler": "0xffffffff80d94778",
+        "cpu": {
+          "set": {
+            "command": "0x8008ae1d",
+            "dispatch": "0xffffffff80d944dc",
+            "handler": "0xffffffff80d94e9d"
+          },
+          "get": {
+            "command": "0xc00cae1e",
+            "dispatch": "0xffffffff80d94567",
+            "handler": "0xffffffff80d94e2c"
+          }
+        }
+      },
+      "libkernel_sha256": "a4ef2bbf2588cc2ea7036893b8c0a686f83d138623945771f41a6feafe0b6050",
+      "appinfo_export": "0x22b00",
+      "appinfo_size": 88
+    }
+  ],
+  "13.40": [
+    {
+      "sha256": "c414f30881f9fe4f30dab59631a1132cf329d703d020db7fc215d3f2288629fd",
+      "fields": [
+        7119868,
+        532,
+        1
+      ],
+      "before": "bd58ffffff488b8d68ffffff488d75b0",
+      "after": "4189c6",
+      "attribute_stores": [
+        "0x66fa9a",
+        "0x673b93"
+      ],
+      "mp1": {
+        "kernel_sha256": "2aa330826a2430d68ed74348791354093a45964c452de3a8f2fbe1abc385c0dd",
+        "gpu_query": "0x406cae01",
+        "gpu_query_dispatch": "0xffffffff80d948b8",
+        "gpu_mhz_store": "0xffffffff80d949d9",
+        "gpu_set_command": "0x8004ae17",
+        "gpu_set_handler": "0xffffffff80d94a88",
+        "cpu": {
+          "set": {
+            "command": "0x8008ae1d",
+            "dispatch": "0xffffffff80d947ec",
+            "handler": "0xffffffff80d951ad"
+          },
+          "get": {
+            "command": "0xc00cae1e",
+            "dispatch": "0xffffffff80d94877",
+            "handler": "0xffffffff80d9513c"
+          }
+        }
+      },
+      "libkernel_sha256": "185f849e23f34011a46b67934efd36c2305bbb0a61ec0f04398934adf42f97c7",
+      "appinfo_export": "0x22b00",
+      "appinfo_size": 88
+    }
+  ],
+  "13.42": [
+    {
+      "sha256": "c414f30881f9fe4f30dab59631a1132cf329d703d020db7fc215d3f2288629fd",
+      "fields": [
+        7119868,
+        532,
+        1
+      ],
+      "before": "bd58ffffff488b8d68ffffff488d75b0",
+      "after": "4189c6",
+      "attribute_stores": [
+        "0x66fa9a",
+        "0x673b93"
+      ],
+      "mp1": {
+        "kernel_sha256": "a010a8740e40efae536b5b1f42e91352527bb84ce23588c0cfd8ecb1f9bea3fa",
+        "gpu_query": "0x406cae01",
+        "gpu_query_dispatch": "0xffffffff80d948b8",
+        "gpu_mhz_store": "0xffffffff80d949d9",
+        "gpu_set_command": "0x8004ae17",
+        "gpu_set_handler": "0xffffffff80d94a88",
+        "cpu": {
+          "set": {
+            "command": "0x8008ae1d",
+            "dispatch": "0xffffffff80d947ec",
+            "handler": "0xffffffff80d951ad"
+          },
+          "get": {
+            "command": "0xc00cae1e",
+            "dispatch": "0xffffffff80d94877",
+            "handler": "0xffffffff80d9513c"
+          }
+        }
+      },
+      "libkernel_sha256": "4e15ef6099137dea9990997332f48f9429aaf070225ebfb3994690d6740e69cc",
+      "appinfo_export": "0x22b00",
+      "appinfo_size": 88
+    }
+  ],
+  "13.60": [
+    {
+      "sha256": "f2e569cebe324129a8be6a40a429e6f6652021f261ded3c02a5469cc81f5a434",
+      "fields": [
+        7122860,
+        532,
+        1
+      ],
+      "before": "bd58ffffff488b8d68ffffff488d75b0",
+      "after": "4189c6",
+      "attribute_stores": [
+        "0x67064a",
+        "0x674743"
+      ],
+      "mp1": {
+        "kernel_sha256": "31968bce53b0e836fb33327a75b213f831d6da4bdfb6e253d9daa83f4e020cec",
+        "gpu_query": "0x406cae01",
+        "gpu_query_dispatch": "0xffffffff80d9ed58",
+        "gpu_mhz_store": "0xffffffff80d9ee79",
+        "gpu_set_command": "0x8004ae17",
+        "gpu_set_handler": "0xffffffff80d9ef28",
+        "cpu": {
+          "set": {
+            "command": "0x8008ae1d",
+            "dispatch": "0xffffffff80d9ec8c",
+            "handler": "0xffffffff80d9f64d"
+          },
+          "get": {
+            "command": "0xc00cae1e",
+            "dispatch": "0xffffffff80d9ed17",
+            "handler": "0xffffffff80d9f5dc"
+          }
+        }
+      },
+      "libkernel_sha256": "60921322b155ba649cfa29ea5e6d358ca0229424b4f73fd5c30ae7f7ce7c304c",
+      "appinfo_export": "0x22b00",
+      "appinfo_size": 88
+    }
+  ]
+}
