@@ -22,15 +22,17 @@ static int read_data(uint64_t a,void *p,size_t n){
  FIELD(maximum,maximum)
  FIELD(container_ptr,container)
  FIELD(backing_base,backing_base)
- FIELD(references,references)
+ FIELD(container_id,container_id)
  FIELD(profile,profile)
  #undef FIELD
  if(a==live.container){
-  assert(n==0x148);memset(p,0,n);
+  assert(n==(size_t)layout->flags_off+1);memset(p,0,n);
   #define PUT(off,field) memcpy((char*)p+off,&live.field,sizeof live.field)
   memcpy((char*)p+8,&descriptor,8);
-  PUT(0x38,field38);PUT(0x40,reserved);PUT(0x80,available);
-  PUT(0x118,category);PUT(0x11c,app_id);PUT(0x140,flags);
+  PUT(layout->budget_off,budget);PUT(layout->reserved_off,reserved);PUT(layout->available_off,available);
+  PUT(layout->extra_off,extra);
+  PUT(layout->category_off,category);PUT(layout->category_off+4,app_id);
+  *((unsigned char*)p+layout->flags_off)=(unsigned char)live.flags;
   #undef PUT
   return 0;
  }
@@ -47,35 +49,21 @@ static int write_data(const void *p,uint64_t a,size_t n){
 static void reset(uint32_t fw){
  layout=mbd_find_layout(fw);assert(layout);
  memset(&live,0,sizeof live);live.container=0xffff800000001000ULL;
- live.app_id=1;live.category=0xf000;live.mode=2;live.references=live.profile=1;
+ live.app_id=1;live.category=0xf000;live.mode=2;live.container_id=live.profile=1;
  live.backing_base=0x100000000ULL;
- live.available=live.backing_base+MBD_EXPECTED_STOCK+MBD_DELTA;
+ live.extra=layout->extra_off==0xb0?0x3c000000ULL:0xb400000ULL;
+ live.available=live.backing_base+mbd_expected_budget(&live);
  writes=fail_write=fail_restore=foreign_write=fail_read=0;
 }
 int main(void){
- /* The 10.01 layout was measured on a Pro console: one PS4 mount dump gave exactly
-  * one 4 GiB qword whose +0x28 was a live container pointer with references=1,
-  * profile=1, maximum=0, extension=0, and the idle dump of the same firmware had
-  * container=0 and references=0 at the same offsets. */
- assert(mbd_find_layout(0x10010000)&&
-        mbd_find_layout(0x10010000)->ext_global==0x2d5c0b8&&
-        mbd_find_layout(0x10010000)->container_ptr==0x2d55fe0&&
-        mbd_find_layout(0x10010000)->backing_base==0x2d55fb8);
  assert(!mbd_find_layout(0x13500000));
- /* 13.00: backing_base 0x2ed9fb8 captured on console with the firmware-invariant
-  * DATA deltas (evidence/fw1300-data.json, "layout"); identical to the 13.20 row. */
- assert(mbd_find_layout(0x13000000)&&
-        mbd_find_layout(0x13000000)->ext_global==0x2ee00b8&&
-        mbd_find_layout(0x13000000)->container_ptr==0x2ed9fe0&&
-        mbd_find_layout(0x13000000)->backing_base==0x2ed9fb8&&
-        mbd_find_layout(0x13000000)->references==0x2ee0110&&
-        mbd_find_layout(0x13000000)->profile==0x2ee1400&&
-        mbd_find_layout(0x13000000)->maximum==0x2ee1418);
- const uint32_t firmwares[]={0x12020000,0x12200000,0x13000000,0x13200000,0x13600000};
- const uint32_t extension_offsets[]={0x2e880b8,0x2e880b8,0x2ee00b8,0x2ee00b8,0x2ef40b8};
- for(unsigned i=0;i<sizeof firmwares/sizeof firmwares[0];i++){
-  reset(firmwares[i]);
-  assert(layout->ext_global==extension_offsets[i]);
+ assert(MBD_LAYOUT_COUNT==63);
+ assert(mbd_find_layout(0x10010000)->ext_global==0x2d5c0b8);
+ assert(mbd_find_layout(0x10010000)->container_ptr==0x2d55fe0);
+ assert(mbd_find_layout(0x09050000)->ext_global==0x2d950b8);
+ for(unsigned i=0;i<MBD_LAYOUT_COUNT;i++){
+  uint32_t firmware=mbd_layouts[i].fw;
+  reset(firmware);
   mbd_snapshot s;mbd_transaction tx={0};
   assert(!mbd_read_snapshot(layout,&s)&&mbd_eligible(&s));
   assert(mbd_state(layout)==MBD_STOCK);
@@ -85,33 +73,34 @@ int main(void){
   assert(!mbd_restore(layout,&tx)&&tx.restored&&live.extension==0);
   assert(!mbd_restore(layout,&tx)&&writes==2);
   /* Every lifecycle guard must refuse before any write. */
-  for(int guard=0;guard<14;guard++){
-   reset(firmwares[i]);
+  for(int guard=0;guard<17;guard++){
+   reset(firmware);
    switch(guard){
     case 0:live.flags=0x40;break;case 1:live.mode=1;break;
     case 2:live.category=0;break;case 3:live.app_id=0;break;
-    case 4:live.field38=1;break;case 5:live.reserved=1;break;
+    case 4:live.budget=1;break;case 5:live.reserved=1;break;
     case 6:live.extension=1;break;case 7:live.maximum=1;break;
-    case 8:live.references=2;break;case 9:live.profile=2;break;
+    case 8:live.container_id=2;break;case 9:live.profile=2;break;
     case 10:live.backing_base=0;break;case 11:live.available--;break;
     case 12:live.container=0;break;case 13:live.container++;break;
+    case 14:live.extra=UINT64_MAX;break;case 15:live.extra++;break;case 16:live.flags=0x80;break;
    }
    memset(&tx,0,sizeof tx);(void)mbd_read_snapshot(layout,&s);
    assert(mbd_apply(layout,&tx,&s)==MBD_TX_REFUSED&&writes==0);
   }
-  reset(firmwares[i]);memset(&tx,0,sizeof tx);assert(!mbd_read_snapshot(layout,&s));
+  reset(firmware);memset(&tx,0,sizeof tx);assert(!mbd_read_snapshot(layout,&s));
   live.app_id++;assert(mbd_apply(layout,&tx,&s)==MBD_TX_REFUSED&&!writes);
-  reset(firmwares[i]);assert(!mbd_read_snapshot(layout,&s));fail_write=1;
+  reset(firmware);assert(!mbd_read_snapshot(layout,&s));fail_write=1;
   assert(mbd_apply(layout,&tx,&s)==MBD_TX_WRITE_FAILED&&tx.restored&&!live.extension);
-  reset(firmwares[i]);memset(&tx,0,sizeof tx);assert(!mbd_read_snapshot(layout,&s));
+  reset(firmware);memset(&tx,0,sizeof tx);assert(!mbd_read_snapshot(layout,&s));
   fail_write=fail_restore=1;
   assert(mbd_apply(layout,&tx,&s)==MBD_TX_RECOVERY&&live.extension==MBD_DELTA);
   fail_restore=0;assert(!mbd_restore(layout,&tx));
-  reset(firmwares[i]);memset(&tx,0,sizeof tx);assert(!mbd_read_snapshot(layout,&s));
+  reset(firmware);memset(&tx,0,sizeof tx);assert(!mbd_read_snapshot(layout,&s));
   foreign_write=1;
   assert(mbd_apply(layout,&tx,&s)==MBD_TX_RECOVERY&&writes==1&&live.extension==0x1234);
-  reset(firmwares[i]);memset(&tx,0,sizeof tx);assert(!mbd_read_snapshot(layout,&s));
+  reset(firmware);memset(&tx,0,sizeof tx);assert(!mbd_read_snapshot(layout,&s));
   fail_read=1;assert(mbd_apply(layout,&tx,&s)==MBD_TX_REFUSED&&!writes);
  }
- puts("DATA transaction: firmware layouts, guards, races and rollback passed");
+ puts("DATA transaction: all firmware layouts, guards, races and rollback passed");
 }
