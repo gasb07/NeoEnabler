@@ -1,0 +1,8 @@
+local/kstuff-ng
+repo/shadowmountplus@e8cce5d1
+repo/ps-patch-system@e8cce5d1
+local/bypervisor5xx
+local/nptw-restore
+local/neoenabler
+repo/ps5-60fps@e8cce5d1
+repo/hush@e8cce5d1

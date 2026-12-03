@@ -7,6 +7,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 #ifndef NEO_BUDGET_TEST
 #include <sys/sysctl.h>
 #include <sys/user.h>
@@ -57,7 +58,37 @@ static const mb_layout mb_layouts[]={
 };
 #define MB_LAYOUT_COUNT (sizeof mb_layouts/sizeof mb_layouts[0])
 
-typedef struct {int state,access_ready;uint64_t text;unsigned char code[12];char detail[192];const mb_layout*layout;} mb_snapshot;
+/* Pre-6.00 kernels (5.50): the PS4 pool size is the immediate of a movabs at
+ * TEXT+imm_off (opcode 49 bf two bytes earlier); state changes swap the 8 bytes only,
+ * no branch/relay/continuation patching. Derived from ps-patch-system df-demo-550 and
+ * byte-verified live on retail 5.50 r190173 (2026-12-01). Kernel text must be readable
+ * and writable, i.e. an HV-defeated chain (5XX-Bypervisor class): on XOM kernels any
+ * text access faults into the hypervisor. Applies to PS4 games launched after a change. */
+typedef struct {
+ uint32_t fw;
+ uint32_t data_delta;
+ uint32_t imm_off;
+ uint64_t stock, eight;
+} mv_layout;
+static const mv_layout mv_layouts[]={
+ {0x05500000, 0xc40000, 0x9a14a0, 0x128000000ULL, 0x200000000ULL},
+};
+/* 5.50 text path is only safe when kernel .text is readable/writable, i.e. an
+ * HV-defeat payload (5XX-Bypervisor class) ran first. Without the flagfile the
+ * fw table entry behaves like unsupported legacy FW: no memory feature, but
+ * GPU/CPU/120Hz all work and NO text access can panic the kernel. */
+static int mv_hv_defeated(void){
+ static int cached=-1;
+ if(cached<0)cached=(access("/data/neo-enabler/hv",F_OK)==0)?1:0;
+ return cached;
+}
+static const mv_layout*mv_find_layout(uint32_t fw){
+ if(!mv_hv_defeated())return NULL;
+ for(unsigned i=0;i<sizeof mv_layouts/sizeof mv_layouts[0];i++)
+  if(mv_layouts[i].fw==fw)return&mv_layouts[i];
+ return NULL;
+}
+typedef struct {int state,access_ready;uint64_t text;unsigned char code[12];char detail[192];const mb_layout*layout;const mv_layout*mv;uint64_t imm;} mb_snapshot;
 static int mb_pointer(uint64_t a){return a>=0xffff800000000000ULL&&a<0xfffffffffffff000ULL&&(a&7)==0;}
 
 static const mb_layout*mb_find_layout(uint32_t fw){
@@ -65,6 +96,9 @@ static const mb_layout*mb_find_layout(uint32_t fw){
   if(mb_layouts[i].fw==fw)return&mb_layouts[i];
  return NULL;
 }
+
+
+
 
 static int mb_page_access(uint64_t text,const mb_layout*L){
  uint32_t pml4i=0,pdpi=0;uint64_t table=0;
@@ -91,6 +125,25 @@ static int mb_check(mb_snapshot*s){
   snprintf(s->detail,sizeof s->detail,"8GB Mode adjustment unavailable (firmware query failed)");return -1;
  }
  const mb_layout*L=mb_find_layout(fw);
+ const mv_layout*V=mv_find_layout(fw);
+ if(V&&!L){
+  s->mv=V;s->text=data-V->data_delta;
+  unsigned char op[2];uint64_t imm=0;
+  /* Guard accepts mov r64,imm64 for any register: 0x49 (REX.WB) 0xb8..0xbf.
+   * On retail 5.50 the site is `49 bc` (movabs $imm64,%r12); 13.x tools see `49 bf`. */
+  if(MB_READ(s->text+V->imm_off-2,op,2)||op[0]!=0x49||(op[1]&0xF8)!=0xB8||
+     MB_READ(s->text+V->imm_off,&imm,8)){
+   snprintf(s->detail,sizeof s->detail,"Kernel code unreadable or instruction layout differs");return -1;}
+  s->imm=imm;
+  if(imm==V->stock)s->state=MB_STOCK;
+  else if(imm==V->eight)s->state=MB_8GIB;
+  else{snprintf(s->detail,sizeof s->detail,"Unknown memory patch; nothing written");return -1;}
+  s->access_ready=1;
+  snprintf(s->detail,sizeof s->detail,"%s",s->state==MB_8GIB?
+   "8GB Mode enabled; applies to PS4 games launched next":
+   "8GB Mode disabled; stock 4736 MiB pool applies to PS4 games launched next");
+  return 0;
+ }
  if(!L){snprintf(s->detail,sizeof s->detail,"8GB Mode adjustment unavailable on this firmware");return -1;}
  s->layout=L;
  s->text=data-L->data_delta;
@@ -116,6 +169,19 @@ static int mb_check(mb_snapshot*s){
 static int mb_set(int enable,char*msg,size_t cap){
  mb_snapshot s,again;
  if(mb_check(&s)){snprintf(msg,cap,"%s",s.detail);return 1;}
+ if(s.mv){
+  const mv_layout*V=s.mv;
+  uint64_t want=enable?V->eight:V->stock;
+  if(s.imm==want){snprintf(msg,cap,"%s",s.detail);return 0;}
+  int rc=MB_WRITE(&want,s.text+V->imm_off,8);
+  uint64_t back=0;int rr=MB_READ(s.text+V->imm_off,&back,8);
+  if(rc||rr||back!=want){
+   uint64_t undo=s.imm;(void)MB_WRITE(&undo,s.text+V->imm_off,8);
+   snprintf(msg,cap,"Memory write failed or mismatched readback; rollback attempted");return 5;}
+  snprintf(msg,cap,"%s",enable?"8GB Mode enabled; applies to PS4 games launched next":
+                                 "Stock 4736 MiB pool restored; applies to PS4 games launched next");
+  return 0;
+ }
  const mb_layout*L=s.layout;
  const unsigned char*desired=enable?mb_eight:mb_original;
  if(!memcmp(s.code,desired,12)){snprintf(msg,cap,"%s",s.detail);return 0;}
