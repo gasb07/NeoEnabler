@@ -34,7 +34,7 @@ and enable the patches: [Game patches](../README.md#game-patches).
 | Metal Gear Solid V: The Phantom Pain (01.16) | 1440p, 1620p, 1800p, native 4K, 4K checkerboard | Native PS4 Pro game (stock Pro render is 2560x1440 checkerboard). The native entries turn checkerboard off and have no anti-aliasing; 4K checkerboard keeps the game's anti-aliasing. Stock memory. **Tested on firmware 13.20 only.** |
 | Middle-earth: Shadow of Mordor - Game of the Year Edition (01.05) | 1440p, 1620p, 1800p, Native 4K | PS4 Pro game. Select the quality mode in the game options. Stock memory (no 8GB Mode). |
 | Need for Speed Rivals (01.04, 01.03) | 1440p, 4K | If your existing patch file for the game has "Resolution Patch", keep it off. |
-| NieR:Automata (01.06) | 1440p, 1620p, 1800p | The game already runs in PS4 Pro mode at 1080p. |
+| NieR:Automata (01.07, 01.06) | 1440p, 1620p, 1800p | The game already runs in PS4 Pro mode at 1080p. |
 | The Order: 1886 (01.02) | 4K, 4K up to 60 fps | Small sparkles may appear on edges while moving. Native 4K 60fps uses triple buffering: no tearing, slight stutter. |
 | Prey (01.12) | 1620p, 1800p, native 4K, 60 FPS, Skip intro videos | **Requires NeoEnabler 0.5.0 or newer.** The game already runs in PS4 Pro mode at 1440p with dynamic resolution; these entries render at a fixed full resolution. 60 FPS works alone or with any resolution entry. |
 | Ratchet & Clank (01.09) | 1728p, 1872p, native 4K | Native PS4 Pro game. The game only allows these steps, so 1728p and 1872p replace 1620p and 1800p. **Tested on firmware 13.20 only.** |
