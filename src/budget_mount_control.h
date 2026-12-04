@@ -115,9 +115,10 @@ static void memory_data_tick(void){
   }
   if(!memory_constructor&&(s.flags&0x40)){
    memory_constructor=1;
-   log_line("8GB Mode DATA: constructor app=%u budget=0x%lx expected=0x%lx match=%d",
-     s.app_id,(unsigned long)s.budget,(unsigned long)(mbd_expected_budget(&memory_owner)),s.budget==mbd_expected_budget(&memory_owner));
-   if(s.budget!=mbd_expected_budget(&memory_owner)){
+   int budget_valid=mbd_constructor_budget_valid(memory_data,&memory_owner,s.budget);
+   log_line("8GB Mode DATA: constructor app=%u budget=0x%lx expected_max=0x%lx match=%d",
+     s.app_id,(unsigned long)s.budget,(unsigned long)mbd_expected_budget(memory_data,&memory_owner),budget_valid);
+   if(!budget_valid){
     memory_data_blocked=1;
     snprintf(memory_message,sizeof memory_message,"Unexpected constructor budget; gate retained; reboot required");return;
    }
@@ -147,7 +148,7 @@ static void memory_data_tick(void){
  }
  if(!held){memory_release(seq);log_line("8GB Mode DATA: HELD not confirmed for %s; no write",title);memory_refuse(title);return;}
  mbd_snapshot s;int rc=mbd_read_snapshot(memory_data,&s);
- if(rc||!mbd_eligible(&s)||s.category!=m.category){
+ if(rc||!mbd_eligible(memory_data,&s)||s.category!=m.category){
   memory_release(seq);log_line("8GB Mode DATA: launch %s refused by snapshot guards (read=%d)",title,rc);memory_refuse(title);return;
  }
  if(bm_field(MS_DIRTY,1)){memory_data_blocked=1;memory_refuse(title);return;}

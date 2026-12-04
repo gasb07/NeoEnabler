@@ -14,7 +14,7 @@
 #define MB_STOCK 0
 #define MB_8GIB 1
 typedef struct {int state,access_ready;char detail[200];} mb_snapshot;
-typedef struct {int dummy;} mbd_layout;
+typedef struct {uint32_t fw;} mbd_layout;
 typedef struct {int touched,owned,restored,failed;uint64_t previous;} mbd_transaction;
 typedef struct {uint64_t container,budget,maximum,extension,extra;uint32_t app_id,category,container_id,flags,profile,mode;} mbd_snapshot;
 typedef struct {uint32_t seq,phase,category,gate,active,dirty;int32_t result;char title[12];} bm_mailbox;
@@ -38,8 +38,9 @@ static int bm_field(unsigned off,uint32_t value){if(field_fail&&off==MS_DIRTY&&!
 static int bm_remove(void){remove_calls++;return 0;}
 static int mbd_tx_read_global(const mbd_layout*l,uint64_t*e){(void)l;*e=snap.extension;return 0;}
 static int mbd_read_snapshot(const mbd_layout*l,mbd_snapshot*s){(void)l;*s=snap;return 0;}
-static uint64_t mbd_expected_budget(const mbd_snapshot*s){return 0x150000000ULL+s->extra+MBD_DELTA;}
-static int mbd_eligible(const mbd_snapshot*s){(void)s;return eligible;}
+static uint64_t mbd_expected_budget(const mbd_layout*l,const mbd_snapshot*s){return 0x150000000ULL+s->extra+MBD_DELTA+(l->fw>=0x09000000?0x20000000ULL:0);}
+static int mbd_constructor_budget_valid(const mbd_layout*l,const mbd_snapshot*s,uint64_t b){uint64_t upper=mbd_expected_budget(l,s);return b==upper||(l->fw>=0x09000000&&b==upper-0x20000000ULL);}
+static int mbd_eligible(const mbd_layout*l,const mbd_snapshot*s){(void)l;(void)s;return eligible;}
 static int mbd_apply(const mbd_layout*l,mbd_transaction*t,const mbd_snapshot*s){(void)l;(void)s;event('A');apply_calls++;assert(mail.phase==2&&mail.gate&&mail.active&&mail.dirty);if(!apply_rc){t->touched=t->owned=1;t->restored=0;mutations++;snap.extension=MBD_DELTA;}else if(apply_rc==MBD_TX_RECOVERY)t->touched=1;return apply_rc;}
 static int mbd_restore(const mbd_layout*l,mbd_transaction*t){(void)l;event('R');restore_calls++;if(!restore_rc){t->owned=0;t->restored=1;}return restore_rc;}
 #include "../src/budget_mount_control.h"
@@ -48,7 +49,8 @@ static int refused;
 static void refuse(const char*t){assert(!strcmp(t,"CUSA01111"));refused++;}
 static void reset(void){
  memset(&bm,0,sizeof bm);bm.attached=1;memset(&mail,0,sizeof mail);mail.seq=1;mail.phase=1;mail.category=0xf000;memcpy(mail.title,"CUSA01111",10);
- memset(&snap,0,sizeof snap);snap.container=0xffff800000001000ULL;snap.app_id=42;snap.category=0xf000;snap.container_id=1;snap.profile=1;snap.mode=2;snap.extra=0x3c000000;
+ layout.fw=0x13200000;
+ memset(&snap,0,sizeof snap);snap.container=0xffff800000001000ULL;snap.app_id=42;snap.category=0xf000;snap.container_id=1;snap.profile=1;snap.mode=2;snap.extra=0x1c000000;
  memset(&memory_transaction,0,sizeof memory_transaction);memset(&memory_owner,0,sizeof memory_owner);
  memory_data=&layout;memory_data_mode=1;memory_constructor=memory_data_blocked=0;memory_seq=0;memory_target=1;memory_wants8=wants;memory_refused8=refuse;refused=0;
  eligible=held=1;apply_rc=restore_rc=apply_calls=restore_calls=mutations=remove_calls=command_fail=field_fail=0;event_count=0;events[0]=0;
@@ -59,7 +61,10 @@ int main(void){
  snap.extension=0;assert(memory_check(&live)==-1&&live.state==MB_UNKNOWN);
  snap.extension=MBD_DELTA;
  memory_data_tick();assert(apply_calls==1); /* outstanding transaction blocks a second launch */
- snap.flags=0x40;snap.budget=mbd_expected_budget(&snap);memory_data_tick();assert(memory_constructor&&!restore_calls);
+ snap.flags=0x40;snap.budget=mbd_expected_budget(&layout,&snap);assert(snap.budget==0x24c000000ULL);memory_data_tick();assert(memory_constructor&&!restore_calls);
+ reset();memory_data_tick();snap.flags=0x40;snap.budget=0x22c000000ULL;memory_data_tick();assert(memory_constructor&&!memory_data_blocked);
+ reset();memory_data_tick();snap.flags=0x40;snap.budget=0x20c000000ULL;memory_data_tick();assert(memory_data_blocked);
+ reset();memory_data_tick();snap.flags=0x40;snap.budget=mbd_expected_budget(&layout,&snap);memory_data_tick();
  snap.container_id=0;snap.container=0;mail.active=0;memory_data_tick();assert(!strcmp(events,"1DA3Rdg"));assert(!memory_transaction.owned);
  assert(!refused);   /* applied: its 8 GiB patches stay on */
  /* A launch that wants 8 GiB and is released without it reports the title, so its 8 GiB patches are turned off. */

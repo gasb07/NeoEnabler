@@ -143,18 +143,26 @@ static inline int mbd_read_snapshot(const mbd_layout *L, mbd_snapshot *out){
  return 0;
 }
 
-static inline uint64_t mbd_expected_budget(const mbd_snapshot *s){
- return 0x150000000ULL+s->extra+MBD_DELTA;
+static inline uint64_t mbd_expected_budget(const mbd_layout *L,const mbd_snapshot *s){
+ /* Since 9.00 the constructor may add 0x20000000 depending on its flags.
+  * Preflight for the larger result; accept either at the constructor check. */
+ return 0x150000000ULL+s->extra+MBD_DELTA+
+        (L->fw>=0x09000000?0x20000000ULL:0);
 }
 
-static inline int mbd_eligible(const mbd_snapshot *s){
+static inline int mbd_constructor_budget_valid(const mbd_layout *L,const mbd_snapshot *s,uint64_t budget){
+ uint64_t upper=mbd_expected_budget(L,s);
+ return budget==upper||(L->fw>=0x09000000&&budget==upper-0x20000000ULL);
+}
+
+static inline int mbd_eligible(const mbd_layout *L,const mbd_snapshot *s){
  return s->container>=0xffff800000000000ULL&&s->container<0xffffffff00000000ULL&&
         !(s->container&7)&&s->app_id&&s->category==0xf000&&
         s->mode==2&&!(s->flags&0xc0)&&!s->budget&&!s->reserved&&
         !s->extension&&!s->maximum&&s->container_id==1&&s->profile==1&&
         s->backing_base==0x100000000ULL&&s->available>=s->backing_base&&
         s->extra<=0x40000000ULL&&!(s->extra&0x3fff)&&
-        s->available-s->backing_base>=mbd_expected_budget(s);
+        s->available-s->backing_base>=mbd_expected_budget(L,s);
 }
 
 typedef struct{int touched,owned,restored,failed;uint64_t previous;} mbd_transaction;
@@ -187,9 +195,9 @@ static inline int mbd_apply(const mbd_layout *L,mbd_transaction *tx,const mbd_sn
  /* Never discard an outstanding rollback obligation. */
  if(tx->touched&&!tx->restored)return MBD_TX_RECOVERY;
  memset(tx,0,sizeof(*tx));
- if(!L||!s||!mbd_eligible(s))return MBD_TX_REFUSED;
+ if(!L||!s||!mbd_eligible(L,s))return MBD_TX_REFUSED;
  mbd_snapshot current;
- if(mbd_read_snapshot(L,&current)||memcmp(&current,s,sizeof current)||!mbd_eligible(&current))
+ if(mbd_read_snapshot(L,&current)||memcmp(&current,s,sizeof current)||!mbd_eligible(L,&current))
   return MBD_TX_REFUSED;
  uint64_t before=0,after=0;
  if(mbd_tx_read_global(L,&before)||before)return MBD_TX_REFUSED;

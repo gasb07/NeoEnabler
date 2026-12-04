@@ -51,8 +51,8 @@ static void reset(uint32_t fw){
  memset(&live,0,sizeof live);live.container=0xffff800000001000ULL;
  live.app_id=1;live.category=0xf000;live.mode=2;live.container_id=live.profile=1;
  live.backing_base=0x100000000ULL;
- live.extra=layout->extra_off==0xb0?0x3c000000ULL:0xb400000ULL;
- live.available=live.backing_base+mbd_expected_budget(&live);
+ live.extra=fw==0x13200000?0x1c000000ULL:layout->extra_off==0xb0?0x3c000000ULL:0xb400000ULL;
+ live.available=live.backing_base+mbd_expected_budget(layout,&live);
  writes=fail_write=fail_restore=foreign_write=fail_read=0;
 }
 int main(void){
@@ -65,7 +65,17 @@ int main(void){
   uint32_t firmware=mbd_layouts[i].fw;
   reset(firmware);
   mbd_snapshot s;mbd_transaction tx={0};
-  assert(!mbd_read_snapshot(layout,&s)&&mbd_eligible(&s));
+  assert(!mbd_read_snapshot(layout,&s)&&mbd_eligible(layout,&s));
+  assert(mbd_constructor_budget_valid(layout,&s,mbd_expected_budget(layout,&s)));
+  if(firmware>=0x09000000){
+   assert(mbd_constructor_budget_valid(layout,&s,mbd_expected_budget(layout,&s)-0x20000000ULL));
+   live.available-=0x20000000ULL;
+   assert(!mbd_read_snapshot(layout,&s)&&!mbd_eligible(layout,&s));
+   live.available+=0x20000000ULL;
+   assert(!mbd_read_snapshot(layout,&s));
+  }
+  assert(!mbd_constructor_budget_valid(layout,&s,mbd_expected_budget(layout,&s)+0x40000000ULL));
+  if(firmware==0x13200000)assert(mbd_expected_budget(layout,&s)==0x24c000000ULL);
   assert(mbd_state(layout)==MBD_STOCK);
   assert(mbd_apply(layout,&tx,&s)==MBD_TX_OK&&writes==1&&tx.owned);
   assert(live.extension==MBD_DELTA&&mbd_state(layout)==MBD_8GIB);
