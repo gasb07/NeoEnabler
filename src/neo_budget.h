@@ -24,7 +24,7 @@ static int mb_games(void){
  while(off+sizeof(struct kinfo_proc)<=n){
   struct kinfo_proc*k=(void*)(b+off);
   if(k->ki_structsize<(int)sizeof(*k)||(size_t)k->ki_structsize>n-off){count=-1;break;}
-  if(!strcmp(k->ki_comm,"eboot.bin"))count++;
+  if(!strncmp(k->ki_comm,"eboot.bin",sizeof k->ki_comm)||!strncmp(k->ki_comm,"eboot2.bin",sizeof k->ki_comm))count++;
   off+=(size_t)k->ki_structsize;
  }
  if(off!=n)count=-1;free(b);return count;

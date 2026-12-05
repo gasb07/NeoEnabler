@@ -82,3 +82,11 @@ int kernel_dynlib_path_from_obj(const dynlib_obj_t* obj, char* path, const unsig
 __END_DECLS
 
 #define dump_dynlib_obj(o) dump_dynlib_obj_(o, FILE_FUNC_LINE)
+
+/* The SDK copies this fixed-size kernel object verbatim. Keep the complete ABI,
+ * including fields not used by NeoEnabler, and validate mapped ranges at use. */
+#include <stddef.h>
+_Static_assert(sizeof(dynlib_obj_t)==0x180, "SDK dynlib_obj size");
+_Static_assert(offsetof(dynlib_obj_t,mapbase)==0x30, "SDK dynlib mapbase");
+_Static_assert(offsetof(dynlib_obj_t,eh_frame_hdr)==0xf8, "SDK dynlib EH header");
+_Static_assert(offsetof(dynlib_obj_t,eh_frame)==0x108, "SDK dynlib EH frame");
