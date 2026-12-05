@@ -44,7 +44,7 @@ All entries below are validated by the maintainer on firmware 13.20. Notes and f
 | Dragon's Dogma: Dark Arisen (01.01) | Native 4K | Validated |
 | Mad Max (01.06) | 1440p, 1800p, Native 4K | Native 4K validated; 1440p and 1800p reach gameplay |
 | inFAMOUS Second Son (01.07) | 4K checkerboard | Validated |
-| NieR:Automata (01.06) | 1440p, 1620p, 1800p | Validated |
+| NieR:Automata (01.07, 01.06) | 1440p, 1620p, 1800p | 01.06 validated; 01.07 (CUSA04551): 1440p reaches gameplay, 1620p and 1800p not tested yet |
 | Watch Dogs (01.05) | 1440p, 1620p, 1800p, Native 4K, 60 FPS (triple buffering) | Validated |
 | Watch Dogs 2 (01.18) | 1440p, 1620p, 1800p, Native 4K, 60 FPS, 120 FPS | Validated, 120 FPS with the 120 Hz video output |
 | Thief (01.02) | 1440p, 1620p, 1800p, Native 4K, 60 FPS | 60 FPS validated; resolutions not tested yet |
