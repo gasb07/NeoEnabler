@@ -3,7 +3,7 @@
 Games with a NeoEnabler patch in `xml/`, the resolutions available and notes for each one. How to install
 and enable the patches: [Game patches](../README.md#game-patches).
 
-| Game (version) | Resolutions | Notes |
+| Game (version) | Patches | Notes |
 | --- | --- | --- |
 | Alien: Isolation (01.04) | 1440p, 1620p, 1800p, Native 4K, 60 FPS, 120 FPS | Base PS4 game. Stock memory (no 8GB Mode). The resolution entries use stronger anti-aliasing. 60 FPS is the patch by Jao plus a fix for the 30 fps limit in gameplay and smoother frame pacing; it works alone or with any resolution entry. 120 FPS is based on the 60 FPS patch by Jao and the 120 FPS patch by Joey85. It needs a TV or monitor that accepts 120 Hz; the manager turns the 120 Hz output on. Only one frame rate entry can be on at a time. |
 | Batman: Arkham Knight (01.15) | 1620p, 1800p, native 4K | |
@@ -39,7 +39,7 @@ and enable the patches: [Game patches](../README.md#game-patches).
 | Prey (01.12) | 1620p, 1800p, native 4K, 60 FPS, Skip intro videos | **Requires NeoEnabler 0.5.0 or newer.** The game already runs in PS4 Pro mode at 1440p with dynamic resolution; these entries render at a fixed full resolution. 60 FPS works alone or with any resolution entry. |
 | Ratchet & Clank (01.09) | 1728p, 1872p, native 4K | Native PS4 Pro game. The game only allows these steps, so 1728p and 1872p replace 1620p and 1800p. **Tested on firmware 13.20 only.** |
 | Rayman Legends (01.01) | 1440p, 1620p, 1800p, native 4K | Stock memory (no 8GB Mode). |
-| Red Dead Redemption 2 (01.32) | 4k, 60 FPS, Skip Intro | Stock Game is 1920x2160 checkerboard with 30 FPS. |
+| Red Dead Redemption 2 (01.32) | 4k, 60 FPS, 120 FPS, Skip Intro | Stock Game is 1920x2160 checkerboard with 30 FPS. 120 FPS achieved by removing 10 ms sleep timers in game code. |
 | Resident Evil 5 (01.01) | 1440p, 4K, 120 FPS | |
 | Resident Evil 6 (01.01) | 1440p, 4K | Small Capcom logo in 4K. |
 | Senran Kagura Estival Versus (01.21) | 1440p and Native 4K resolution patches | The game has broken graphics unpatched on PS5 that were never fixed. This patch fixes that in addition to adding resolution patches |
