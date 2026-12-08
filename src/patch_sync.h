@@ -295,6 +295,7 @@ int sceHttpsSetSslCallback(int, void *, void *);
 int sceHttpSetResponseHeaderMaxSize(int, size_t);
 int sceHttpSetConnectTimeOut(int, uint32_t);
 int sceHttpSetRecvTimeOut(int, uint32_t);
+int sceHttpSetResolveTimeOut(int, uint32_t);
 int sceHttpCreateConnectionWithURL(int, const char *, int);
 int sceHttpDeleteConnection(int);
 int sceHttpCreateRequestWithURL(int, int, const char *, uint64_t);
@@ -318,8 +319,10 @@ static char *ps_get(const char *url, size_t *len) {
             sceHttpSetResponseHeaderMaxSize(tmpl, 0x4000) < 0 || sceHttpsSetSslCallback(tmpl, ps_ssl_cb, NULL)) {
             log_line("patches: HTTP init failed"); tmpl = -1; return NULL;
         }
-        sceHttpSetConnectTimeOut(tmpl, 10 * 1000 * 1000);
-        sceHttpSetRecvTimeOut(tmpl, 20 * 1000 * 1000);
+        /* DNS lookups default to 30 s: with a router that has no internet the sync would stall that long */
+        sceHttpSetResolveTimeOut(tmpl, 7 * 1000 * 1000);
+        sceHttpSetConnectTimeOut(tmpl, 7 * 1000 * 1000);
+        sceHttpSetRecvTimeOut(tmpl, 7 * 1000 * 1000);
     }
     int conn = sceHttpCreateConnectionWithURL(tmpl, url, 1), req = -1, status = 0, rc = -1;
     if (conn >= 0) req = sceHttpCreateRequestWithURL(conn, 0, url, 0);
