@@ -2,9 +2,17 @@
    into every ps-patch-system file (/data/user/patches/xml_orbis/<TITLE ID>.xml) of the same game: the files whose
    entry Title matches, and the file of every title ID listed in the repository file's <TitleID> (regions and
    editions), which is created when missing. Files are backed up before the first change of each run. Needs log_line() and write_file() from the manager. With PS_NO_HTTP
-   (host tests) the includer provides ps_get(). */
+   (host tests) the includer provides ps_get().
+
+   Change detection: the GitHub contents listing carries the git blob SHA of every file in xml/. A cache file
+   (PS_CACHE_DIR/PS_CACHE_NAME, one "<sha> <file name> <title IDs>" line per repository file) remembers the SHA each
+   file had when it was last merged without errors, and the title IDs it feeds. A file is not downloaded or merged
+   again only when its listed SHA equals the cached one AND every title ID file it feeds still exists in PS_DIR; a
+   deleted file is downloaded again and recreated. Cache lines without title IDs (older cache files) are never trusted.
+   Delete the cache file to force a full sync. */
 #pragma once
 #include <stdio.h>
+#include <stdlib.h>
 #include <stdint.h>
 #include <string.h>
 #include <time.h>
@@ -26,9 +34,16 @@
 #define PS_MAX_FILE (16u << 20)
 #define PS_MAX_FILES 1024
 #define PS_MAX_BACKUPS 5
+#ifndef PS_CACHE_DIR
+#define PS_CACHE_DIR "/data/neo-enabler"
+#endif
+#define PS_CACHE_NAME "patch-sync-cache.txt"
+#define PS_CACHE_MAX (1u << 20)
+#define PS_CACHE_IDS 16   /* most title IDs stored per cache line; a repository file listing more is never cached */
 
 typedef struct {
     int games, files_updated, files_created, files_unchanged, renamed, settings_moved, errors;
+    int skipped;   /* repository files not downloaded because their SHA matches the cache */
     char backup_dir[192];
     char message[256];
 } ps_result;
@@ -285,6 +300,152 @@ static void ps_apply(ps_result *r, const char *dir, const ps_file *files, int co
     if (!nids) { log_line("patches: %s has no title ID, skipped", repo_name); r->errors++; }
 }
 
+/* ---- SHA cache: repository file name -> git blob SHA it had when it was last merged without errors, and the
+   title IDs ("CUSA00001,CUSA00002") of the patch files it feeds ---- */
+typedef struct { char name[96]; char sha[41]; char ids[PS_CACHE_IDS * 10]; int seen; } ps_cache_ent;
+static ps_cache_ent ps_cache[PS_MAX_FILES];
+static int ps_cache_count, ps_cache_dirty;
+
+static int ps_sha_ok(const char *s, size_t n) {
+    if (n != 40) return 0;
+    for (size_t i = 0; i < n; i++) if (!((s[i] >= '0' && s[i] <= '9') || (s[i] >= 'a' && s[i] <= 'f'))) return 0;
+    return 1;
+}
+
+static ps_cache_ent *ps_cache_find(const char *name) {
+    for (int i = 0; i < ps_cache_count; i++) if (!strcmp(ps_cache[i].name, name)) return &ps_cache[i];
+    return NULL;
+}
+
+/* Title IDs a repository file feeds, as "CUSA00001,CUSA00002". 0 when there are none or too many to cache. */
+static int ps_ids_csv(const char *xml, size_t len, const char *repo_name, char *csv, size_t cap) {
+    char ids[64][16]; size_t o = 0;
+    int n = ps_listed_ids(xml, len, repo_name, ids, 64);
+    csv[0] = 0;
+    if (n < 1) return 0;
+    if (n > PS_CACHE_IDS || cap < (size_t)n * 10) { log_line("patches: %s lists %d title IDs, not cached", repo_name, n); return 0; }
+    for (int i = 0; i < n; i++) o += (size_t)snprintf(csv + o, cap - o, "%s%.9s", i ? "," : "", ids[i]);
+    return 1;
+}
+
+/* 1 when the cached title IDs are known and every one of those patch files exists in dir. Otherwise 0, with the
+   reason in why. This is the failsafe against a deleted file being skipped because its SHA is cached. */
+static int ps_cache_files_exist(const ps_cache_ent *c, const char *dir, char *why, size_t cap) {
+    if (!c->ids[0]) { snprintf(why, cap, "its title IDs are not cached yet"); return 0; }
+    for (const char *p = c->ids; *p;) {
+        const char *comma = strchr(p, ',');
+        size_t n = comma ? (size_t)(comma - p) : strlen(p);
+        char id[16], path[192]; struct stat st;
+        if (n != 9) { snprintf(why, cap, "its cached title IDs are invalid"); return 0; }
+        snprintf(id, sizeof id, "%.9s.xml", p);
+        if (!ps_title_file(id)) { snprintf(why, cap, "its cached title IDs are invalid"); return 0; }
+        snprintf(path, sizeof path, "%s/%s", dir, id);
+        if (stat(path, &st)) { snprintf(why, cap, "%s is missing", id); return 0; }
+        p = comma ? comma + 1 : p + n;
+    }
+    return 1;
+}
+
+/* Records the SHA and title IDs of a file that was merged without errors. */
+static void ps_cache_set(const char *name, const char *sha, const char *ids) {
+    ps_cache_ent *c = ps_cache_find(name);
+    if (!c) {
+        if (ps_cache_count >= PS_MAX_FILES) return;
+        c = &ps_cache[ps_cache_count++];
+        snprintf(c->name, sizeof c->name, "%s", name);
+        c->sha[0] = 0; c->ids[0] = 0;
+    }
+    if (strncmp(c->sha, sha, 40) || strcmp(c->ids, ids)) {
+        memcpy(c->sha, sha, 40); c->sha[40] = 0;
+        snprintf(c->ids, sizeof c->ids, "%s", ids);
+        ps_cache_dirty = 1;
+    }
+    c->seen = 1;
+}
+
+/* Loads the cache file; a missing or damaged file just means everything is checked again. */
+static void ps_cache_load(void) {
+    char path[192]; size_t len;
+    ps_cache_count = 0; ps_cache_dirty = 0;
+    snprintf(path, sizeof path, "%s/%s", PS_CACHE_DIR, PS_CACHE_NAME);
+    char *buf = ps_read(path, PS_CACHE_MAX, &len);
+    if (!buf) { log_line("patches: no cache file %s, every repository file will be checked", path); return; }
+    for (char *line = buf, *next; *line && ps_cache_count < PS_MAX_FILES; line = next) {
+        next = strchr(line, '\n');
+        if (next) *next++ = 0; else next = line + strlen(line);
+        size_t ll = strlen(line);
+        if (ll && line[ll - 1] == '\r') line[--ll] = 0;
+        if (ll < 42 || line[40] != ' ' || !ps_sha_ok(line, 40)) continue;
+        char *nm = line + 41, *ids = strchr(nm, ' ');
+        if (ids) *ids++ = 0;
+        if (!*nm || strlen(nm) >= sizeof ps_cache[0].name) continue;
+        ps_cache_ent *c = &ps_cache[ps_cache_count++];
+        memcpy(c->sha, line, 40); c->sha[40] = 0;
+        snprintf(c->name, sizeof c->name, "%s", nm);
+        c->ids[0] = 0;                                 /* a line without title IDs (older cache file) is never trusted */
+        if (ids && strlen(ids) < sizeof c->ids) snprintf(c->ids, sizeof c->ids, "%s", ids);
+        c->seen = 0;
+    }
+    free(buf);
+    log_line("patches: cache %s has %d entries", path, ps_cache_count);
+}
+
+/* Writes the cache with the files that are still listed on GitHub (others are dropped), only when it changed. */
+static void ps_cache_save(void) {
+    int keep = 0;
+    for (int i = 0; i < ps_cache_count; i++) keep += ps_cache[i].seen;
+    if (keep != ps_cache_count) ps_cache_dirty = 1;
+    if (!ps_cache_dirty) { log_line("patches: cache unchanged"); return; }
+    size_t cap = (size_t)keep * (41 + sizeof ps_cache[0].name + 1 + sizeof ps_cache[0].ids + 2) + 1, n = 0;
+    char *buf = malloc(cap);
+    if (!buf) { log_line("patches: out of memory saving the cache"); return; }
+    for (int i = 0; i < ps_cache_count; i++) {
+        if (!ps_cache[i].seen) continue;
+        if (ps_cache[i].ids[0]) n += (size_t)snprintf(buf + n, cap - n, "%s %s %s\n", ps_cache[i].sha, ps_cache[i].name, ps_cache[i].ids);
+        else n += (size_t)snprintf(buf + n, cap - n, "%s %s\n", ps_cache[i].sha, ps_cache[i].name);
+    }
+    if (ps_mkdirs(PS_CACHE_DIR) || ps_write(PS_CACHE_DIR, PS_CACHE_NAME, buf, n))
+        log_line("patches: cannot write cache in %s (errno %d)", PS_CACHE_DIR, errno);
+    else log_line("patches: cache saved, %d entries", keep);
+    free(buf);
+}
+
+/* ---- Minimal JSON helpers for the GitHub contents listing ---- */
+
+/* Pointer just past the '}' closing the object that starts at p, or NULL. Braces inside strings are ignored. */
+static const char *ps_json_obj_end(const char *p) {
+    int depth = 0, str = 0;
+    for (; *p; p++) {
+        if (str) { if (*p == '\\' && p[1]) p++; else if (*p == '"') str = 0; }
+        else if (*p == '"') str = 1;
+        else if (*p == '{') depth++;
+        else if (*p == '}' && --depth == 0) return p + 1;
+    }
+    return NULL;
+}
+
+/* Value of the string field "key" in [obj, end): its start and length (still escaped), NULL when the field is
+   missing or not a string (for example "download_url": null on folders). */
+static const char *ps_json_str(const char *obj, const char *end, const char *key, size_t *n) {
+    char pat[32]; snprintf(pat, sizeof pat, "\"%s\"", key);
+    size_t pl = strlen(pat);
+    for (const char *p = obj; p + pl < end; p++) {
+        if (*p != '"' || strncmp(p, pat, pl)) continue;
+        const char *v = p + pl;
+        while (v < end && (*v == ' ' || *v == '\t' || *v == '\r' || *v == '\n')) v++;
+        if (v >= end || *v != ':') continue;          /* the text was a value, not a key */
+        v++;
+        while (v < end && (*v == ' ' || *v == '\t' || *v == '\r' || *v == '\n')) v++;
+        if (v >= end || *v != '"') return NULL;
+        const char *e = ++v;
+        while (e < end && *e != '"') { if (*e == '\\' && e + 1 < end) e++; e++; }
+        if (e >= end) return NULL;
+        *n = (size_t)(e - v);
+        return v;
+    }
+    return NULL;
+}
+
 #ifndef PS_NO_HTTP
 int sceNetInit(void);
 int sceNetPoolCreate(const char *, int, int);
@@ -373,33 +534,55 @@ static void patch_sync(ps_result *r) {
         count = 0;
     }
     log_line("patches: %d title ID files in %s", count, PS_DIR);
+    ps_cache_load();
     int listed = 0, skipped = 0;
-    for (const char *p = list; (p = strstr(p, "\"download_url\""));) {
-        p += 14;
-        while (*p == ' ' || *p == ':') p++;
-        if (*p != '"') { skipped++; continue; }   /* folders have "download_url": null */
-        const char *url = ++p, *end = strchr(url, '"');
-        if (!end) break;
-        p = end + 1;
-        size_t ul = (size_t)(end - url);
+    for (const char *p = list; (p = strchr(p, '{'));) {
+        const char *obj = p, *oe = ps_json_obj_end(p);
+        if (!oe) break;
+        p = oe;                                        /* skips nested objects such as _links */
+        size_t ul, sl = 0;
+        const char *url = ps_json_str(obj, oe, "download_url", &ul), *sha = ps_json_str(obj, oe, "sha", &sl);
+        if (!url) { skipped++; continue; }             /* folders have "download_url": null */
         char u[256];
-        if (ul >= sizeof(u) || strncmp(url, PS_RAW_PREFIX, strlen(PS_RAW_PREFIX)) || ul < 4 || memcmp(end - 4, ".xml", 4)) {
+        if (ul >= sizeof(u) || strncmp(url, PS_RAW_PREFIX, strlen(PS_RAW_PREFIX)) || ul < 4 || memcmp(url + ul - 4, ".xml", 4)) {
             log_line("patches: listing entry %.*s skipped (not a repository XML)", (int)(ul < 200 ? ul : 200), url); skipped++; continue;
         }
         memcpy(u, url, ul); u[ul] = 0;
+        const char *repo_name = strrchr(u, '/') + 1;
         listed++;
+        /* Files without a usable SHA (or a name the cache cannot hold) are always downloaded. */
+        int cacheable = sha && ps_sha_ok(sha, sl) && strlen(repo_name) < sizeof ps_cache[0].name &&
+                        !strpbrk(repo_name, " \t\r\n");
+        ps_cache_ent *ce = cacheable ? ps_cache_find(repo_name) : NULL;
+        if (ce) ce->seen = 1;                          /* still listed, so it stays in the cache */
+        if (ce && !strncmp(ce->sha, sha, 40)) {
+            /* Same SHA is not enough: a deleted patch file must be downloaded and created again. */
+            char why[48];
+            if (ps_cache_files_exist(ce, PS_DIR, why, sizeof why)) {
+                log_line("patches: %s unchanged on GitHub (SHA %.7s), skipped", repo_name, sha);
+                r->skipped++; continue;
+            }
+            log_line("patches: %s unchanged on GitHub but %s, downloading again", repo_name, why);
+        }
         size_t len; char *xml = ps_get(u, &len);
         if (!xml) { r->errors++; continue; }
-        ps_apply(r, PS_DIR, files, count, strrchr(u, '/') + 1, xml, len);
+        int errors_before = r->errors;
+        ps_apply(r, PS_DIR, files, count, repo_name, xml, len);
+        char csv[sizeof ps_cache[0].ids];
+        int csv_ok = cacheable && ps_ids_csv(xml, len, repo_name, csv, sizeof csv);
         free(xml);
+        if (csv_ok && r->errors == errors_before) ps_cache_set(repo_name, sha, csv);
     }
     free(list);
+    ps_cache_save();
     ps_move_settings(r, PS_DIR);
     log_line("patches: listing had %d repository XMLs, %d other entries skipped", listed, skipped);
     int changed = r->files_updated + r->files_created;
-    if (!r->games) snprintf(r->message, sizeof(r->message), "Game patches: no patch files found in the repository");
-    else snprintf(r->message, sizeof(r->message), "Game patches: %d game%s, %d file%s updated, %d created, %d unchanged%s%s%s%.120s",
+    if (!r->games && !r->skipped) snprintf(r->message, sizeof(r->message), "Game patches: no patch files found in the repository");
+    else if (!r->games) snprintf(r->message, sizeof(r->message), "Game patches: up to date, %d file%s unchanged%s",
+                                 r->skipped, r->skipped == 1 ? "" : "s", r->errors ? ", errors in log" : "");
+    else snprintf(r->message, sizeof(r->message), "Game patches: %d game%s, %d file%s updated, %d created, %d file%s unchanged%s%s%s%.120s",
                   r->games, r->games == 1 ? "" : "s", r->files_updated, r->files_updated == 1 ? "" : "s", r->files_created,
-                  r->files_unchanged, r->renamed ? ", same patches renamed" : "", r->errors ? ", errors in log" : "", changed && r->backup_dir[0] ? "\nBackup: " : "",
+                  r->files_unchanged + r->skipped, r->files_unchanged + r->skipped == 1 ? "" : "s", r->renamed ? ", same patches renamed" : "", r->errors ? ", errors in log" : "", changed && r->backup_dir[0] ? "\nBackup: " : "",
                   changed && r->backup_dir[0] ? r->backup_dir : "");
 }
