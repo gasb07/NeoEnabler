@@ -1,588 +1,282 @@
-/* GPL-3.0-only. Game patch sync: downloads the XMLs in xml/ of the NeoEnabler repository and merges their entries
-   into every ps-patch-system file (/data/user/patches/xml_orbis/<TITLE ID>.xml) of the same game: the files whose
-   entry Title matches, and the file of every title ID listed in the repository file's <TitleID> (regions and
-   editions), which is created when missing. Files are backed up before the first change of each run. Needs log_line() and write_file() from the manager. With PS_NO_HTTP
-   (host tests) the includer provides ps_get().
-
-   Change detection: the GitHub contents listing carries the git blob SHA of every file in xml/. A cache file
-   (PS_CACHE_DIR/PS_CACHE_NAME, one "<sha> <file name> <title IDs>" line per repository file) remembers the SHA each
-   file had when it was last merged without errors, and the title IDs it feeds. A file is not downloaded or merged
-   again only when its listed SHA equals the cached one AND every title ID file it feeds still exists in PS_DIR; a
-   deleted file is downloaded again and recreated. Cache lines without title IDs (older cache files) are never trusted.
-   Delete the cache file to force a full sync. */
+/* GPL-3.0-only. Patch entries of an installed game and the ps-patch-system settings file, without device access.
+   Rules follow ps-patch-system (patch-server/patch_user_xml.cpp, patch_web_xml.cpp): the game version is the higher
+   of APP_VER and VERSION, an entry applies when one of its comma separated AppVer values equals that version or is
+   "mask", and its hash is the XOR of the FNV-1a hashes of "xml_orbis", the file name, Name, Title, AppElf and the
+   matched AppVer value, written as %08x in !_settings.xml (<Settings><Patch hash=".." enabled="true"/>). */
 #pragma once
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <stdint.h>
 #include <string.h>
-#include <time.h>
-#include <dirent.h>
-#include <errno.h>
-#include <sys/stat.h>
-#include <unistd.h>
+#include <strings.h>
 #include "xml_merge.h"
-#include "game_patches.h"
 
-#ifndef PS_DIR
-#define PS_DIR "/data/user/patches/xml_orbis"
-#endif
-#ifndef PS_BACKUP_ROOT
-#define PS_BACKUP_ROOT "/data/neo-enabler/xml-backup"
-#endif
-#define PS_LIST_URL "https://api.github.com/repos/gasb07/NeoEnabler/contents/xml?ref=main"
-#define PS_RAW_PREFIX "https://raw.githubusercontent.com/gasb07/NeoEnabler/"
-#define PS_MAX_FILE (16u << 20)
-#define PS_MAX_FILES 1024
-#define PS_MAX_BACKUPS 5
-#ifndef PS_CACHE_DIR
-#define PS_CACHE_DIR "/data/neo-enabler"
-#endif
-#define PS_CACHE_NAME "patch-sync-cache.txt"
-#define PS_CACHE_MAX (1u << 20)
-#define PS_CACHE_IDS 16   /* most title IDs stored per cache line; a repository file listing more is never cached */
+#define GP_FOLDER "xml_orbis"
 
 typedef struct {
-    int games, files_updated, files_created, files_unchanged, renamed, settings_moved, errors;
-    int skipped;   /* repository files not downloaded because their SHA matches the cache */
-    char backup_dir[192];
-    char message[256];
-} ps_result;
+    char name[160];
+    char note[640];
+    char author[96];            /* Author attribute of the entry ("" when missing) */
+    char hash[9];
+    char elf[64];               /* AppElf: the executable the entry patches (eboot.bin when missing) */
+    char title[160];
+    int needs_pro, needs_8gib, needs_120hz;
+    int fps;                    /* frame rate entry ("60 FPS", "120 FPS"): at most one per game and AppElf is enabled */
+    int resolution;             /* NeoEnabler resolution entry (needs Pro mode): at most one per game and AppElf is enabled */
+} gp_patch;
 
-/* AAAA00000.xml */
-static int ps_title_file(const char *s) {
-    if (strlen(s) != 13 || strcmp(s + 9, ".xml")) return 0;
-    for (int i = 0; i < 4; i++) if (s[i] < 'A' || s[i] > 'Z') return 0;
-    for (int i = 4; i < 9; i++) if (s[i] < '0' || s[i] > '9') return 0;
-    return 1;
-}
-
-/* Reads at most `cap` bytes of a file; returns a malloc'd, NUL-terminated buffer. */
-static char *ps_read(const char *path, size_t cap, size_t *len) {
-    FILE *f = fopen(path, "rb");
-    if (!f) return NULL;
-    char *buf = malloc(cap + 1);
-    size_t n = buf ? fread(buf, 1, cap, f) : 0;
-    int bad = !buf || ferror(f);
-    fclose(f);
-    if (bad) { free(buf); return NULL; }
-    buf[n] = 0; *len = n;
-    return buf;
-}
-
-static int ps_mkdirs(const char *path) {
-    char tmp[192]; snprintf(tmp, sizeof(tmp), "%.191s", path);
-    for (char *p = tmp + 1; *p; p++)
-        if (*p == '/') { *p = 0; if (mkdir(tmp, 0777) && errno != EEXIST) return -1; *p = '/'; }
-    return mkdir(tmp, 0777) && errno != EEXIST ? -1 : 0;
-}
-
-static int ps_write(const char *dir, const char *name, const char *data, size_t len) {
-    char path[192], tmp[208];
-    snprintf(path, sizeof(path), "%s/%s", dir, name);
-    snprintf(tmp, sizeof(tmp), "%s.neo-tmp", path);
-    if (write_file(tmp, data, len)) { remove(tmp); return -1; }
-    return rename(tmp, path);
-}
-
-/* Backup folder names are timestamps (YYYYMMDD-HHMMSS), so their names sort by age. */
-static int ps_stamp_dir(const char *s) {
-    if (strlen(s) != 15 || s[8] != '-') return 0;
-    for (int i = 0; i < 15; i++) if (i != 8 && (s[i] < '0' || s[i] > '9')) return 0;
-    return 1;
-}
-
-static int ps_cmp_name(const void *a, const void *b) { return strcmp(a, b); }
-
-/* Deletes the oldest backup folders in root until at most `keep` remain. Other folders are left alone. */
-static void ps_prune_backups(const char *root, int keep) {
-    static char names[256][16];
-    int n = 0; struct dirent *e;
-    DIR *d = opendir(root);
-    if (!d) return;
-    while ((e = readdir(d)) && n < 256)
-        if (ps_stamp_dir(e->d_name)) snprintf(names[n++], sizeof(names[0]), "%.15s", e->d_name);
-    closedir(d);
-    qsort(names, (size_t)n, sizeof(names[0]), ps_cmp_name);
-    for (int i = 0; i < n - keep; i++) {
-        char dir[192], path[224];
-        snprintf(dir, sizeof(dir), "%.160s/%.15s", root, names[i]);
-        if ((d = opendir(dir))) {
-            while ((e = readdir(d)))
-                if (strcmp(e->d_name, ".") && strcmp(e->d_name, "..")) {
-                    snprintf(path, sizeof(path), "%s/%.30s", dir, e->d_name);
-                    remove(path);
-                }
-            closedir(d);
-        }
-        if (rmdir(dir)) log_line("patches: cannot delete old backup %s (errno %d)", dir, errno);
-        else log_line("patches: old backup %s deleted", dir);
+/* Value of a string key of a param.sfo; 0 when found. */
+static int gp_sfo(const unsigned char *sfo, size_t n, const char *key, char *out, size_t cap) {
+    out[0] = 0;
+    if (n < 20 || memcmp(sfo, "\0PSF", 4)) return -1;
+    uint32_t keys, data, count;
+    memcpy(&keys, sfo + 8, 4); memcpy(&data, sfo + 12, 4); memcpy(&count, sfo + 16, 4);
+    size_t klen = strlen(key) + 1;
+    for (uint32_t i = 0; i < count && 20 + (size_t)(i + 1) * 16 <= n; i++) {
+        const unsigned char *e = sfo + 20 + (size_t)i * 16;
+        uint16_t key_off; uint32_t len, data_off;
+        memcpy(&key_off, e, 2); memcpy(&len, e + 4, 4); memcpy(&data_off, e + 12, 4);
+        if ((size_t)keys + key_off + klen > n || memcmp(sfo + keys + key_off, key, klen)) continue;
+        if ((size_t)data + data_off + len > n) return -1;
+        size_t m = strnlen((const char *)sfo + data + data_off, len);
+        if (m >= cap) m = cap - 1;
+        memcpy(out, sfo + data + data_off, m); out[m] = 0;
+        return 0;
     }
+    return -1;
 }
 
-/* Copies the current file to this run's backup folder (created on first use, keeping at most PS_MAX_BACKUPS). */
-static int ps_backup(ps_result *r, const char *dir, const char *name, const char *data, size_t len) {
-    if (!r->backup_dir[0]) {
-        time_t now = time(NULL); struct tm tm; char stamp[32];
-        localtime_r(&now, &tm);
-        strftime(stamp, sizeof(stamp), "%Y%m%d-%H%M%S", &tm);
-        snprintf(r->backup_dir, sizeof(r->backup_dir), "%.160s/%.20s", PS_BACKUP_ROOT, stamp);
-        ps_prune_backups(PS_BACKUP_ROOT, PS_MAX_BACKUPS - 1);
-        if (ps_mkdirs(r->backup_dir)) { log_line("patches: cannot create %s (errno %d)", r->backup_dir, errno); r->backup_dir[0] = 0; return -1; }
+/* ps-patch-system ver_to_num: "01.02" style versions; UINT32_MAX otherwise. */
+static uint32_t gp_ver_num(const char *v) {
+    int a = 0, b = 0, c = 0, dots = 0;
+    for (const char *p = v; *p; p++) dots += *p == '.';
+    if (dots == 1 && sscanf(v, "%d.%d", &a, &b) == 2)
+        return (uint32_t)(((a / 10) << 12) | ((a % 10) << 8) | ((b / 10) << 4) | (b % 10));
+    if (dots == 3 && sscanf(v, "%d.%d.%d", &a, &b, &c) == 3)
+        return (uint32_t)(((a / 10) << 20) | ((a % 10) << 16) | ((b / 10) << 12) | ((b % 10) << 8) |
+                          ((c / 10 % 10) << 4) | (c % 10));
+    return UINT32_MAX;
+}
+
+/* The version ps-patch-system matches entries against: the higher of APP_VER and VERSION. */
+static const char *gp_game_version(const char *app_ver, const char *version) {
+    uint32_t a = gp_ver_num(app_ver), b = gp_ver_num(version);
+    return a != UINT32_MAX && b != UINT32_MAX && b > a ? version : app_ver;
+}
+
+static uint32_t gp_sid(const char *s) {
+    uint32_t h = 0x811c9dc5;
+    while (*s) h = 0x01000193 * (h ^ (uint32_t)(signed char)*s++);
+    return h;
+}
+
+/* Decodes the XML entities of an attribute value (as pugixml does before ps-patch-system hashes it). */
+static void gp_decode(const char *s, size_t n, char *out, size_t cap) {
+    size_t o = 0;
+    for (size_t i = 0; i < n && o + 4 < cap;) {
+        if (s[i] != '&') { out[o++] = s[i++]; continue; }
+        const char *semi = memchr(s + i, ';', n - i < 12 ? n - i : 12);
+        if (!semi) { out[o++] = s[i++]; continue; }
+        size_t l = (size_t)(semi - (s + i)) + 1;
+        unsigned long cp = 0; int ok = 1;
+        if (l == 5 && !memcmp(s + i, "&amp;", 5)) cp = '&';
+        else if (l == 4 && !memcmp(s + i, "&lt;", 4)) cp = '<';
+        else if (l == 4 && !memcmp(s + i, "&gt;", 4)) cp = '>';
+        else if (l == 6 && !memcmp(s + i, "&quot;", 6)) cp = '"';
+        else if (l == 6 && !memcmp(s + i, "&apos;", 6)) cp = '\'';
+        else if (l > 3 && s[i + 1] == '#') {
+            char num[12] = {0}; memcpy(num, s + i + 2, l - 3);
+            char *end; cp = num[0] == 'x' ? strtoul(num + 1, &end, 16) : strtoul(num, &end, 10);
+            ok = *end == 0 && cp > 0 && cp < 0x110000;
+        } else ok = 0;
+        if (!ok) { out[o++] = s[i++]; continue; }
+        if (cp < 0x80) out[o++] = (char)cp;                         /* UTF-8, as pugixml stores it */
+        else if (cp < 0x800) { out[o++] = (char)(0xc0 | cp >> 6); out[o++] = (char)(0x80 | (cp & 63)); }
+        else if (cp < 0x10000) { out[o++] = (char)(0xe0 | cp >> 12); out[o++] = (char)(0x80 | (cp >> 6 & 63)); out[o++] = (char)(0x80 | (cp & 63)); }
+        else { out[o++] = (char)(0xf0 | cp >> 18); out[o++] = (char)(0x80 | (cp >> 12 & 63)); out[o++] = (char)(0x80 | (cp >> 6 & 63)); out[o++] = (char)(0x80 | (cp & 63)); }
+        i += l;
     }
-    char path[224]; snprintf(path, sizeof(path), "%s/%.15s", r->backup_dir, name);
-    (void)dir;
-    if (write_file(path, data, len)) return -1;
-    log_line("patches: %s backed up to %s", name, r->backup_dir);
-    return 0;
+    out[o] = 0;
 }
 
-typedef struct { char name[16]; char title[96]; } ps_file;
-
-/* Title ID files in dir and the Title of their first entry (read from the first 64 KiB). */
-static int ps_scan(const char *dir, ps_file *files, int cap) {
-    DIR *d = opendir(dir);
-    if (!d) return -1;
-    int n = 0; struct dirent *e;
-    while ((e = readdir(d)) && n < cap) {
-        if (!ps_title_file(e->d_name)) continue;
-        char path[160]; size_t len; xm_block b;
-        snprintf(path, sizeof(path), "%s/%.13s", dir, e->d_name);
-        char *buf = ps_read(path, 64 << 10, &len);
-        if (!buf) continue;
-        if (xm_next(buf, len, 0, &b) && b.title && b.title_len < sizeof(files[n].title)) {
-            snprintf(files[n].name, sizeof(files[n].name), "%.13s", e->d_name);
-            memcpy(files[n].title, b.title, b.title_len); files[n].title[b.title_len] = 0;
-            n++;
-        }
-        free(buf);
+/* Decoded attribute of the opening tag of a block; empty when absent. */
+static void gp_attr(const char *buf, const xm_block *b, const char *attr, char *out, size_t cap) {
+    const char *tag = buf + b->start, *end = tag;
+    char quote = 0;
+    for (; end < buf + b->end; end++) {
+        if (quote) { if (*end == quote) quote = 0; }
+        else if (*end == '"' || *end == '\'') quote = *end;
+        else if (*end == '>') break;
     }
-    closedir(d);
-    return n;
-}
-
-/* Merges one repository XML (repo_name like "Bloodborne_CUSA00900.xml") into every file of the same game. */
-/* Entries renamed by a merge: their hash changes, so an enabled setting moves to the new hash. */
-#define PS_MAX_RENAMES 512
-typedef struct { char old_hash[9], new_hash[9], file[16]; } ps_rename;
-static ps_rename ps_renames[PS_MAX_RENAMES];
-static int ps_rename_count;
-
-static void ps_tag_attr(const char *tag, size_t len, const char *attr, char *out, size_t cap) {
-    size_t n; const char *v = xm_attr(tag, tag + len, attr, &n);
+    size_t n; const char *v = xm_attr(tag, end, attr, &n);
     if (v) gp_decode(v, n, out, cap); else out[0] = 0;
 }
 
-static uint32_t ps_tag_hash(const char *file, const char *tag, size_t len, const char *ver) {
-    char name[160], title[160], elf[64];
-    ps_tag_attr(tag, len, "Name", name, sizeof name);
-    ps_tag_attr(tag, len, "Title", title, sizeof title);
-    ps_tag_attr(tag, len, "AppElf", elf, sizeof elf);
-    return gp_sid(GP_FOLDER) ^ gp_sid(file) ^ gp_sid(name) ^ gp_sid(title) ^ gp_sid(elf) ^ gp_sid(ver);
+/* NeoEnabler requirements: NeoRequires="pro" or "pro,8gib"; entries without it are recognised by their name. */
+static void gp_requirements(const char *requires, const char *name, int *pro, int *eight) {
+    if (*requires) {
+        *eight = strstr(requires, "8gib") != NULL;
+        *pro = *eight || strstr(requires, "pro") != NULL;
+        return;
+    }
+    *pro = strstr(name, "(PS4 Pro mode") != NULL;
+    *eight = *pro && strstr(name, "requires 8 GiB") != NULL;
 }
 
-/* xm_rename_fn: logs the rename and records the old and new hash of every AppVer value. */
-static void ps_on_rename(void *ctx, const char *old_tag, size_t old_len, const char *new_tag, size_t new_len) {
-    const char *file = ctx;
-    char old_name[160], new_name[160], vers[160];
-    ps_tag_attr(old_tag, old_len, "Name", old_name, sizeof old_name);
-    ps_tag_attr(new_tag, new_len, "Name", new_name, sizeof new_name);
-    ps_tag_attr(new_tag, new_len, "AppVer", vers, sizeof vers);
-    log_line("patches: %s: \"%.80s\" has the same patch lines as \"%.80s\", renamed", file, old_name, new_name);
-    for (char *tok = vers, *next; tok; tok = next) {
-        next = strchr(tok, ','); if (next) *next++ = 0;
-        while (*tok == ' ' || *tok == '\t') tok++;
-        char *e = tok + strlen(tok);
-        while (e > tok && (e[-1] == ' ' || e[-1] == '\t')) *--e = 0;
-        if (!*tok || ps_rename_count >= PS_MAX_RENAMES) continue;
-        ps_rename *m = &ps_renames[ps_rename_count++];
-        snprintf(m->old_hash, sizeof m->old_hash, "%08x", ps_tag_hash(file, old_tag, old_len, tok));
-        snprintf(m->new_hash, sizeof m->new_hash, "%08x", ps_tag_hash(file, new_tag, new_len, tok));
-        snprintf(m->file, sizeof m->file, "%.15s", file);
-    }
+/* NeoRequires="120hz" (alone or with pro, 8gib): the entry runs the game at 120 fps and needs the 120 Hz video output.
+   Entries without the attribute are recognised by a "120 FPS" or "120 Hz" in their name. */
+static int gp_needs_120hz(const char *requires, const char *name) {
+    if (*requires) return strstr(requires, "120hz") != NULL;
+    for (const char *s = name; *s; s++)
+        if (!strncasecmp(s, "120", 3) && (!strncasecmp(s + 3, " fps", 4) || !strncasecmp(s + 3, "fps", 3) || !strncasecmp(s + 3, " hz", 3) || !strncasecmp(s + 3, "hz", 2)))
+            return 1;
+    return 0;
 }
 
-/* Turns on the new hash of every renamed entry that was enabled; the settings file is backed up first. */
-static void ps_move_settings(ps_result *r, const char *dir) {
-    if (!ps_rename_count) return;
-    char path[192]; size_t len;
-    snprintf(path, sizeof path, "%s/!_settings.xml", dir);
-    char *cur = ps_read(path, PS_MAX_FILE, &len), *now = NULL;
-    if (!cur) { log_line("patches: no settings file to update for renamed entries"); return; }
-    size_t now_len = len;
-    now = malloc(len + 1); if (!now) { free(cur); r->errors++; return; }
-    memcpy(now, cur, len + 1);
-    for (int i = 0; i < ps_rename_count; i++) {
-        if (gp_setting(now, now_len, ps_renames[i].old_hash) != 1 || gp_setting(now, now_len, ps_renames[i].new_hash) == 1) continue;
-        char *next; size_t next_len;
-        if (gp_setting_set(now, now_len, ps_renames[i].new_hash, 1, &next, &next_len)) { log_line("patches: settings file malformed, not changed"); r->errors++; break; }
-        free(now); now = next; now_len = next_len;
-        log_line("patches: %s: enabled %s moved to %s", ps_renames[i].file, ps_renames[i].old_hash, ps_renames[i].new_hash);
-        r->settings_moved++;
+/* Frame rate entry: a non-resolution entry with "30/60/120 fps" in its name ("60 FPS", "120fps", "60 FPS Unlock").
+   Toggles of an in-game menu are not alternatives to each other and stay out. */
+static int gp_is_fps(const char *name) {
+    if (strcasestr(name, "toggle")) return 0;
+    for (const char *s = name; *s; s++) {
+        if (strncmp(s, "30", 2) && strncmp(s, "60", 2) && strncmp(s, "120", 3)) continue;
+        const char *e = s + (*s == '1' ? 3 : 2);
+        if (*e == ' ') e++;
+        if (!strncasecmp(e, "fps", 3)) return 1;
     }
-    if (r->settings_moved) {
-        if (ps_backup(r, dir, "!_settings.xml", cur, len)) { log_line("patches: backup of !_settings.xml failed, not changed"); r->errors++; r->settings_moved = 0; }
-        else if (ps_write(dir, "!_settings.xml", now, now_len)) { log_line("patches: writing !_settings.xml failed (errno %d)", errno); r->errors++; r->settings_moved = 0; }
-    }
-    free(now); free(cur);
+    return 0;
 }
 
-/* Title IDs in the <TitleID> block of a repository file; without one, the title ID in the file name. */
-static int ps_listed_ids(const char *xml, size_t len, const char *repo_name, char ids[][16], int cap) {
-    int n = 0;
-    const char *a = xm_find(xml, len, "<TitleID>"), *m = xm_find(xml, len, "<Metadata");
-    const char *b = a ? xm_find(a, len - (size_t)(a - xml), "</TitleID>") : NULL;
-    if (a && b && (!m || b < m)) {
-        for (const char *p = a; n < cap && (p = xm_find(p, (size_t)(b - p), "<ID>")); p += 4) {
-            const char *v = p + 4, *e = xm_find(v, (size_t)(b - v), "</ID>");
-            if (!e) break;
-            while (v < e && (*v == ' ' || *v == '\t' || *v == '\r' || *v == '\n')) v++;
-            while (e > v && (e[-1] == ' ' || e[-1] == '\t' || e[-1] == '\r' || e[-1] == '\n')) e--;
-            snprintf(ids[n], 16, "%.*s.xml", (int)(e - v), v);
-            if ((size_t)(e - v) == 9 && ps_title_file(ids[n])) {
-                int dup = 0;
-                for (int k = 0; k < n; k++) dup |= !strcmp(ids[k], ids[n]);
-                if (!dup) n++;
-            }
+/* Entries of a title ID file (file = "CUSA00785.xml") that apply to version ver; returns how many were stored. */
+static int gp_list(const char *xml, size_t len, const char *file, const char *ver, gp_patch *out, int cap) {
+    int n = 0; xm_block b;
+    char name[160], title[160], elf[64], vers[160], req[32];
+    for (size_t pos = 0; n < cap && xm_next(xml, len, pos, &b); pos = b.end) {
+        gp_attr(xml, &b, "AppVer", vers, sizeof vers);
+        char matched[32] = ""; int found = 0;
+        for (char *tok = vers; !found && tok;) {
+            char *comma = strchr(tok, ','), *t = tok, *e;
+            if (comma) *comma = 0;
+            while (*t == ' ' || *t == '\t') t++;
+            e = t + strlen(t);
+            while (e > t && (e[-1] == ' ' || e[-1] == '\t')) *--e = 0;
+            if (*t && (!strcmp(t, ver) || !strcmp(t, "mask")) && strlen(t) < sizeof matched) { strcpy(matched, t); found = 1; }
+            tok = comma ? comma + 1 : NULL;
         }
+        if (!found) continue;
+        gp_patch *p = &out[n++];
+        gp_attr(xml, &b, "Name", name, sizeof name);
+        gp_attr(xml, &b, "Title", title, sizeof title);
+        gp_attr(xml, &b, "AppElf", elf, sizeof elf);
+        gp_attr(xml, &b, "NeoRequires", req, sizeof req);
+        gp_attr(xml, &b, "Note", p->note, sizeof p->note);
+        gp_attr(xml, &b, "Author", p->author, sizeof p->author);
+        snprintf(p->name, sizeof p->name, "%s", name);
+        snprintf(p->title, sizeof p->title, "%s", title);
+        snprintf(p->elf, sizeof p->elf, "%s", elf[0] ? elf : "eboot.bin");   /* missing: the main executable */
+        uint32_t h = gp_sid(GP_FOLDER) ^ gp_sid(file) ^ gp_sid(name) ^ gp_sid(title) ^ gp_sid(elf) ^ gp_sid(matched);
+        snprintf(p->hash, sizeof p->hash, "%08x", h);
+        gp_requirements(req, name, &p->needs_pro, &p->needs_8gib);
+        p->needs_120hz = gp_needs_120hz(req, name);
+        p->resolution = p->needs_pro;
+        p->fps = !p->resolution && gp_is_fps(name);
     }
-    const char *us = strrchr(repo_name, '_');
-    if (!n && us && ps_title_file(us + 1)) snprintf(ids[n++], 16, "%s", us + 1);
     return n;
 }
 
-/* Merges a repository file into one title ID file, with a backup before the first change. */
-static void ps_merge_into(ps_result *r, const char *dir, const char *name, const char *repo_name,
-                          const char *xml, size_t xml_len) {
-    char path[160]; size_t len, out_len; char *out = NULL; int added, replaced, renamed;
-    snprintf(path, sizeof(path), "%s/%.15s", dir, name);
-    char *cur = ps_read(path, PS_MAX_FILE, &len);
-    if (!cur || xm_merge_ex(cur, len, xml, xml_len, &out, &out_len, &added, &replaced, &renamed, ps_on_rename, (void *)name)) {
-        log_line("patches: %s unreadable or malformed, skipped", name); r->errors++; free(cur); return;
-    }
-    r->renamed += renamed;
-    if (!added && !replaced && !renamed) { log_line("patches: %s already up to date with %s", name, repo_name); r->files_unchanged++; }
-    else if (ps_backup(r, dir, name, cur, len)) {
-        log_line("patches: backup of %s failed, file not changed", name); r->errors++;
-    } else if (ps_write(dir, name, out, out_len)) {
-        log_line("patches: writing %s failed (errno %d)", name, errno); r->errors++;
-    } else {
-        log_line("patches: %s <- %s: %d added, %d replaced, %d renamed", name, repo_name, added, replaced, renamed);
-        r->files_updated++;
-    }
-    free(out); free(cur);
+/* 1 for an entry of the main executable, the one a title ID starts with. */
+static inline int gp_main_elf(const gp_patch *p) { return !strcasecmp(p->elf, "eboot.bin"); }
+
+/* Resolution part of an entry name: the text before " (PS4 Pro mode", after a "<game> - " prefix when there is one
+   ("Uncharted 2: Among Thieves - 1440p (PS4 Pro mode)" -> "1440p"), so entries of two games of a collection pair up. */
+static inline int gp_same_resolution(const char *a, const char *b) {
+    const char *ea = strstr(a, " (PS4 Pro mode"), *eb = strstr(b, " (PS4 Pro mode");
+    if (!ea || !eb) return !strcmp(a, b);
+    for (const char *s = a; (s = strstr(s, " - ")) && s < ea; s += 3) a = s + 3;
+    for (const char *s = b; (s = strstr(s, " - ")) && s < eb; s += 3) b = s + 3;
+    return ea - a == eb - b && !memcmp(a, b, (size_t)(ea - a));
 }
 
-static void ps_apply(ps_result *r, const char *dir, const ps_file *files, int count,
-                     const char *repo_name, const char *xml, size_t xml_len) {
-    xm_block first;
-    if (!xm_next(xml, xml_len, 0, &first) || !first.title || !xm_find(xml, xml_len, "</Patch>")) {
-        log_line("patches: %s has no entries, skipped", repo_name); r->errors++; return;
-    }
-    r->games++;
-    char ids[64][16];
-    int nids = ps_listed_ids(xml, xml_len, repo_name, ids, 64), done[64] = {0};
-    /* Files of the same game by Title, under any title ID. */
-    for (int i = 0; i < count; i++) {
-        if (!xm_title_is(xml, xml_len, files[i].title, strlen(files[i].title))) continue;
-        for (int k = 0; k < nids; k++) done[k] |= !strcmp(ids[k], files[i].name);
-        ps_merge_into(r, dir, files[i].name, repo_name, xml, xml_len);
-    }
-    /* Every listed title ID: merged when its file exists with another Title, created when missing. */
-    for (int k = 0; k < nids; k++) {
-        if (done[k]) continue;
-        char path[160]; struct stat st;
-        snprintf(path, sizeof(path), "%s/%s", dir, ids[k]);
-        if (!stat(path, &st)) { ps_merge_into(r, dir, ids[k], repo_name, xml, xml_len); continue; }
-        if (ps_write(dir, ids[k], xml, xml_len)) { log_line("patches: creating %s failed (errno %d)", ids[k], errno); r->errors++; continue; }
-        log_line("patches: %s created from %s", ids[k], repo_name);
-        r->files_created++;
-    }
-    if (!nids) { log_line("patches: %s has no title ID, skipped", repo_name); r->errors++; }
+/* Collection rule: the title ID starts in eboot.bin, which sets PS4 Pro mode for the executables it starts. A
+   resolution entry of another executable needs a resolution entry of eboot.bin when the file has one. Index of the
+   first eboot.bin resolution entry, or -1 when the rule does not apply to entry k. */
+static inline int gp_main_entry(const gp_patch *p, int n, int k) {
+    if (!p[k].resolution || gp_main_elf(&p[k])) return -1;
+    for (int i = 0; i < n; i++) if (p[i].resolution && gp_main_elf(&p[i])) return i;
+    return -1;
 }
 
-/* ---- SHA cache: repository file name -> git blob SHA it had when it was last merged without errors, and the
-   title IDs ("CUSA00001,CUSA00002") of the patch files it feeds ---- */
-typedef struct { char name[96]; char sha[41]; char ids[PS_CACHE_IDS * 10]; int seen; } ps_cache_ent;
-static ps_cache_ent ps_cache[PS_MAX_FILES];
-static int ps_cache_count, ps_cache_dirty;
-
-static int ps_sha_ok(const char *s, size_t n) {
-    if (n != 40) return 0;
-    for (size_t i = 0; i < n; i++) if (!((s[i] >= '0' && s[i] <= '9') || (s[i] >= 'a' && s[i] <= 'f'))) return 0;
-    return 1;
-}
-
-static ps_cache_ent *ps_cache_find(const char *name) {
-    for (int i = 0; i < ps_cache_count; i++) if (!strcmp(ps_cache[i].name, name)) return &ps_cache[i];
-    return NULL;
-}
-
-/* Title IDs a repository file feeds, as "CUSA00001,CUSA00002". 0 when there are none or too many to cache. */
-static int ps_ids_csv(const char *xml, size_t len, const char *repo_name, char *csv, size_t cap) {
-    char ids[64][16]; size_t o = 0;
-    int n = ps_listed_ids(xml, len, repo_name, ids, 64);
-    csv[0] = 0;
-    if (n < 1) return 0;
-    if (n > PS_CACHE_IDS || cap < (size_t)n * 10) { log_line("patches: %s lists %d title IDs, not cached", repo_name, n); return 0; }
-    for (int i = 0; i < n; i++) o += (size_t)snprintf(csv + o, cap - o, "%s%.9s", i ? "," : "", ids[i]);
-    return 1;
-}
-
-/* 1 when the cached title IDs are known and every one of those patch files exists in dir. Otherwise 0, with the
-   reason in why. This is the failsafe against a deleted file being skipped because its SHA is cached. */
-static int ps_cache_files_exist(const ps_cache_ent *c, const char *dir, char *why, size_t cap) {
-    if (!c->ids[0]) { snprintf(why, cap, "its title IDs are not cached yet"); return 0; }
-    for (const char *p = c->ids; *p;) {
-        const char *comma = strchr(p, ',');
-        size_t n = comma ? (size_t)(comma - p) : strlen(p);
-        char id[16], path[192]; struct stat st;
-        if (n != 9) { snprintf(why, cap, "its cached title IDs are invalid"); return 0; }
-        snprintf(id, sizeof id, "%.9s.xml", p);
-        if (!ps_title_file(id)) { snprintf(why, cap, "its cached title IDs are invalid"); return 0; }
-        snprintf(path, sizeof path, "%s/%s", dir, id);
-        if (stat(path, &st)) { snprintf(why, cap, "%s is missing", id); return 0; }
-        p = comma ? comma + 1 : p + n;
-    }
-    return 1;
-}
-
-/* Records the SHA and title IDs of a file that was merged without errors. */
-static void ps_cache_set(const char *name, const char *sha, const char *ids) {
-    ps_cache_ent *c = ps_cache_find(name);
-    if (!c) {
-        if (ps_cache_count >= PS_MAX_FILES) return;
-        c = &ps_cache[ps_cache_count++];
-        snprintf(c->name, sizeof c->name, "%s", name);
-        c->sha[0] = 0; c->ids[0] = 0;
-    }
-    if (strncmp(c->sha, sha, 40) || strcmp(c->ids, ids)) {
-        memcpy(c->sha, sha, 40); c->sha[40] = 0;
-        snprintf(c->ids, sizeof c->ids, "%s", ids);
-        ps_cache_dirty = 1;
-    }
-    c->seen = 1;
-}
-
-/* Loads the cache file; a missing or damaged file just means everything is checked again. */
-static void ps_cache_load(void) {
-    char path[192]; size_t len;
-    ps_cache_count = 0; ps_cache_dirty = 0;
-    snprintf(path, sizeof path, "%s/%s", PS_CACHE_DIR, PS_CACHE_NAME);
-    char *buf = ps_read(path, PS_CACHE_MAX, &len);
-    if (!buf) { log_line("patches: no cache file %s, every repository file will be checked", path); return; }
-    for (char *line = buf, *next; *line && ps_cache_count < PS_MAX_FILES; line = next) {
-        next = strchr(line, '\n');
-        if (next) *next++ = 0; else next = line + strlen(line);
-        size_t ll = strlen(line);
-        if (ll && line[ll - 1] == '\r') line[--ll] = 0;
-        if (ll < 42 || line[40] != ' ' || !ps_sha_ok(line, 40)) continue;
-        char *nm = line + 41, *ids = strchr(nm, ' ');
-        if (ids) *ids++ = 0;
-        if (!*nm || strlen(nm) >= sizeof ps_cache[0].name) continue;
-        ps_cache_ent *c = &ps_cache[ps_cache_count++];
-        memcpy(c->sha, line, 40); c->sha[40] = 0;
-        snprintf(c->name, sizeof c->name, "%s", nm);
-        c->ids[0] = 0;                                 /* a line without title IDs (older cache file) is never trusted */
-        if (ids && strlen(ids) < sizeof c->ids) snprintf(c->ids, sizeof c->ids, "%s", ids);
-        c->seen = 0;
-    }
-    free(buf);
-    log_line("patches: cache %s has %d entries", path, ps_cache_count);
-}
-
-/* Writes the cache with the files that are still listed on GitHub (others are dropped), only when it changed. */
-static void ps_cache_save(void) {
-    int keep = 0;
-    for (int i = 0; i < ps_cache_count; i++) keep += ps_cache[i].seen;
-    if (keep != ps_cache_count) ps_cache_dirty = 1;
-    if (!ps_cache_dirty) { log_line("patches: cache unchanged"); return; }
-    size_t cap = (size_t)keep * (41 + sizeof ps_cache[0].name + 1 + sizeof ps_cache[0].ids + 2) + 1, n = 0;
-    char *buf = malloc(cap);
-    if (!buf) { log_line("patches: out of memory saving the cache"); return; }
-    for (int i = 0; i < ps_cache_count; i++) {
-        if (!ps_cache[i].seen) continue;
-        if (ps_cache[i].ids[0]) n += (size_t)snprintf(buf + n, cap - n, "%s %s %s\n", ps_cache[i].sha, ps_cache[i].name, ps_cache[i].ids);
-        else n += (size_t)snprintf(buf + n, cap - n, "%s %s\n", ps_cache[i].sha, ps_cache[i].name);
-    }
-    if (ps_mkdirs(PS_CACHE_DIR) || ps_write(PS_CACHE_DIR, PS_CACHE_NAME, buf, n))
-        log_line("patches: cannot write cache in %s (errno %d)", PS_CACHE_DIR, errno);
-    else log_line("patches: cache saved, %d entries", keep);
-    free(buf);
-}
-
-/* ---- Minimal JSON helpers for the GitHub contents listing ---- */
-
-/* Pointer just past the '}' closing the object that starts at p, or NULL. Braces inside strings are ignored. */
-static const char *ps_json_obj_end(const char *p) {
-    int depth = 0, str = 0;
-    for (; *p; p++) {
-        if (str) { if (*p == '\\' && p[1]) p++; else if (*p == '"') str = 0; }
-        else if (*p == '"') str = 1;
-        else if (*p == '{') depth++;
-        else if (*p == '}' && --depth == 0) return p + 1;
-    }
-    return NULL;
-}
-
-/* Value of the string field "key" in [obj, end): its start and length (still escaped), NULL when the field is
-   missing or not a string (for example "download_url": null on folders). */
-static const char *ps_json_str(const char *obj, const char *end, const char *key, size_t *n) {
-    char pat[32]; snprintf(pat, sizeof pat, "\"%s\"", key);
-    size_t pl = strlen(pat);
-    for (const char *p = obj; p + pl < end; p++) {
-        if (*p != '"' || strncmp(p, pat, pl)) continue;
-        const char *v = p + pl;
-        while (v < end && (*v == ' ' || *v == '\t' || *v == '\r' || *v == '\n')) v++;
-        if (v >= end || *v != ':') continue;          /* the text was a value, not a key */
-        v++;
-        while (v < end && (*v == ' ' || *v == '\t' || *v == '\r' || *v == '\n')) v++;
-        if (v >= end || *v != '"') return NULL;
-        const char *e = ++v;
-        while (e < end && *e != '"') { if (*e == '\\' && e + 1 < end) e++; e++; }
-        if (e >= end) return NULL;
-        *n = (size_t)(e - v);
-        return v;
-    }
-    return NULL;
-}
-
-#ifndef PS_NO_HTTP
-int sceNetInit(void);
-int sceNetPoolCreate(const char *, int, int);
-int sceSslInit(size_t);
-int sceHttpInit(int, int, size_t);
-int sceHttpCreateTemplate(int, const char *, int, int);
-int sceHttpsSetSslCallback(int, void *, void *);
-int sceHttpSetResponseHeaderMaxSize(int, size_t);
-int sceHttpSetConnectTimeOut(int, uint32_t);
-int sceHttpSetRecvTimeOut(int, uint32_t);
-int sceHttpSetResolveTimeOut(int, uint32_t);
-int sceHttpCreateConnectionWithURL(int, const char *, int);
-int sceHttpDeleteConnection(int);
-int sceHttpCreateRequestWithURL(int, int, const char *, uint64_t);
-int sceHttpDeleteRequest(int);
-int sceHttpSendRequest(int, const void *, size_t);
-int sceHttpGetStatusCode(int, int *);
-int sceHttpReadData(int, void *, size_t);
-
-/* The payload process has no CA store: certificate verification fails (0x8095f00c), so the callback accepts the
-   server certificate, as the ELF loader does for https payload URLs. */
-static int ps_ssl_cb(void) { return 0; }
-
-/* GET over HTTPS; returns a malloc'd NUL-terminated body, NULL on failure (reason in log). */
-static char *ps_get(const char *url, size_t *len) {
-    static int tmpl = -1;
-    if (tmpl < 0) {
-        int pool, ssl, ctx;
-        sceNetInit();
-        if ((pool = sceNetPoolCreate("neo-patches", 64 * 1024, 0)) < 0 || (ssl = sceSslInit(256 * 1024)) < 0 ||
-            (ctx = sceHttpInit(pool, ssl, 256 * 1024)) < 0 || (tmpl = sceHttpCreateTemplate(ctx, VERSION, 2, 1)) < 0 ||
-            sceHttpSetResponseHeaderMaxSize(tmpl, 0x4000) < 0 || sceHttpsSetSslCallback(tmpl, ps_ssl_cb, NULL)) {
-            log_line("patches: HTTP init failed"); tmpl = -1; return NULL;
+/* Next <Patch .../> element of a settings file at or after pos: tag range and its hash and enabled values. */
+static int gp_next_setting(const char *s, size_t len, size_t pos, size_t *start, size_t *end,
+                           const char **hash, size_t *hash_len, const char **en, size_t *en_len) {
+    for (const char *p; (p = xm_find(s + pos, len - pos, "<Patch"));) {
+        size_t at = (size_t)(p - s);
+        pos = at + 6;
+        if (at + 6 >= len || !(p[6] == ' ' || p[6] == '\t' || p[6] == '\n' || p[6] == '\r' || p[6] == '/' || p[6] == '>')) continue;
+        const char *t = p + 6; char quote = 0;
+        for (; t < s + len; t++) {
+            if (quote) { if (*t == quote) quote = 0; }
+            else if (*t == '"' || *t == '\'') quote = *t;
+            else if (*t == '>') break;
         }
-        /* DNS lookups default to 30 s: with a router that has no internet the sync would stall that long */
-        sceHttpSetResolveTimeOut(tmpl, 7 * 1000 * 1000);
-        sceHttpSetConnectTimeOut(tmpl, 7 * 1000 * 1000);
-        sceHttpSetRecvTimeOut(tmpl, 7 * 1000 * 1000);
+        if (t >= s + len) return 0;
+        *start = at; *end = (size_t)(t - s) + 1;
+        *hash = xm_attr(p, t, "hash", hash_len);
+        *en = xm_attr(p, t, "enabled", en_len);
+        return 1;
     }
-    int conn = sceHttpCreateConnectionWithURL(tmpl, url, 1), req = -1, status = 0, rc = -1;
-    if (conn >= 0) req = sceHttpCreateRequestWithURL(conn, 0, url, 0);
-    if (req >= 0) rc = sceHttpSendRequest(req, NULL, 0);
-    if (rc || sceHttpGetStatusCode(req, &status) || status != 200) {
-        log_line("patches: GET %s failed (conn %x, req %x, rc %x, HTTP %d)", url, conn, req, rc, status);
-        if (req >= 0) sceHttpDeleteRequest(req);
-        if (conn >= 0) sceHttpDeleteConnection(conn);
-        return NULL;
-    }
-    size_t cap = 64 * 1024, n = 0; char *buf = malloc(cap + 1);
-    for (;;) {
-        if (!buf) break;
-        if (n == cap) {
-            if (cap >= PS_MAX_FILE) { free(buf); buf = NULL; break; }
-            char *bigger = realloc(buf, cap * 2 + 1);
-            if (!bigger) { free(buf); buf = NULL; break; }
-            buf = bigger; cap *= 2;
-        }
-        int got = sceHttpReadData(req, buf + n, cap - n);
-        if (got < 0) { free(buf); buf = NULL; break; }
-        if (!got) break;
-        n += (size_t)got;
-    }
-    sceHttpDeleteRequest(req);
-    sceHttpDeleteConnection(conn);
-    if (!buf) { log_line("patches: reading %s failed", url); return NULL; }
-    log_line("patches: GET %s: %zu bytes", url, n);
-    buf[n] = 0; *len = n;
-    return buf;
+    return 0;
 }
-#endif
 
-/* Downloads the repository's xml/ folder and merges it into the patch system files. Each step is logged; the caller
-   logs the summary in r->message. */
-static void patch_sync(ps_result *r) {
-    memset(r, 0, sizeof(*r));
-    ps_rename_count = 0;
-    log_line("patches: sync started, listing %s", PS_LIST_URL);
-    size_t list_len;
-    char *list = ps_get(PS_LIST_URL, &list_len);
-    if (!list) { snprintf(r->message, sizeof(r->message), "Game patches: download failed, files not changed"); return; }
-    static ps_file files[PS_MAX_FILES];
-    int count = ps_scan(PS_DIR, files, PS_MAX_FILES);
-    if (count < 0) {
-        if (ps_mkdirs(PS_DIR)) { free(list); snprintf(r->message, sizeof(r->message), "Game patches: %s unavailable", PS_DIR); return; }
-        log_line("patches: %s did not exist, created", PS_DIR);
-        count = 0;
+/* 1 when the first <Patch> with this hash is enabled (pugixml as_bool: 1, t, T, y or Y first), 0 otherwise. */
+static int gp_setting(const char *s, size_t len, const char *hash) {
+    size_t start, end = 0, hl, el; const char *h, *e;
+    for (size_t pos = 0; gp_next_setting(s, len, pos, &start, &end, &h, &hl, &e, &el); pos = end)
+        if (h && hl == strlen(hash) && !strncasecmp(h, hash, hl))
+            return e && el && strchr("1tTyY", e[0]) != NULL;
+    return 0;
+}
+
+/* New settings text with every <Patch> of this hash set to enabled/disabled, or a new <Patch> before </Settings>.
+   A missing or empty file gets a new document. Returns 0 and a malloc'd buffer, -1 on a malformed file. */
+static int gp_setting_set(const char *s, size_t len, const char *hash, int enabled, char **out, size_t *out_len) {
+    const char *value = enabled ? "true" : "false";
+    /* every <Patch> is at least 7 bytes and grows by at most 18 (enabled="false" added) */
+    size_t cap = len * 4 + 256, o = 0, start, end = 0, pos = 0, hl, el; const char *h, *e;
+    char *buf = malloc(cap + 1);
+    if (!buf) return -1;
+    int found = 0;
+    size_t copied = 0;                                             /* s is copied to buf up to here */
+    for (; gp_next_setting(s, len, pos, &start, &end, &h, &hl, &e, &el); pos = end) {
+        if (!h || hl != strlen(hash) || strncasecmp(h, hash, hl)) continue;
+        found = 1;
+        size_t cut = e ? (size_t)(e - s) : (size_t)(h - s) + hl + 1;   /* enabled value, or after the hash quote */
+        memcpy(buf + o, s + copied, cut - copied); o += cut - copied;
+        if (e) { memcpy(buf + o, value, strlen(value)); o += strlen(value); copied = cut + el; }
+        else { o += (size_t)snprintf(buf + o, cap + 1 - o, " enabled=\"%s\"", value); copied = cut; }
     }
-    log_line("patches: %d title ID files in %s", count, PS_DIR);
-    ps_cache_load();
-    int listed = 0, skipped = 0;
-    for (const char *p = list; (p = strchr(p, '{'));) {
-        const char *obj = p, *oe = ps_json_obj_end(p);
-        if (!oe) break;
-        p = oe;                                        /* skips nested objects such as _links */
-        size_t ul, sl = 0;
-        const char *url = ps_json_str(obj, oe, "download_url", &ul), *sha = ps_json_str(obj, oe, "sha", &sl);
-        if (!url) { skipped++; continue; }             /* folders have "download_url": null */
-        char u[256];
-        if (ul >= sizeof(u) || strncmp(url, PS_RAW_PREFIX, strlen(PS_RAW_PREFIX)) || ul < 4 || memcmp(url + ul - 4, ".xml", 4)) {
-            log_line("patches: listing entry %.*s skipped (not a repository XML)", (int)(ul < 200 ? ul : 200), url); skipped++; continue;
+    memcpy(buf + o, s + copied, len - copied); o += len - copied;
+    buf[o] = 0;
+    if (!found) {
+        char line[64];
+        int ln = snprintf(line, sizeof line, "  <Patch hash=\"%s\" enabled=\"%s\" />\n", hash, value);
+        const char *close = xm_find(buf, o, "</Settings>");
+        if (!close) {
+            if (xm_find(buf, o, "<Settings")) { free(buf); return -1; }
+            free(buf);
+            buf = malloc(128); if (!buf) return -1;
+            o = (size_t)snprintf(buf, 128, "<?xml version=\"1.0\"?>\n<Settings>\n%s</Settings>\n", line);
+        } else {
+            size_t at = (size_t)(close - buf);
+            char *b2 = malloc(o + (size_t)ln + 2);
+            if (!b2) { free(buf); return -1; }
+            size_t k = 0;
+            memcpy(b2, buf, at); k = at;
+            if (at && b2[at - 1] != '\n') b2[k++] = '\n';
+            memcpy(b2 + k, line, (size_t)ln); k += (size_t)ln;
+            memcpy(b2 + k, buf + at, o - at); k += o - at;
+            b2[k] = 0; free(buf); buf = b2; o = k;
         }
-        memcpy(u, url, ul); u[ul] = 0;
-        const char *repo_name = strrchr(u, '/') + 1;
-        listed++;
-        /* Files without a usable SHA (or a name the cache cannot hold) are always downloaded. */
-        int cacheable = sha && ps_sha_ok(sha, sl) && strlen(repo_name) < sizeof ps_cache[0].name &&
-                        !strpbrk(repo_name, " \t\r\n");
-        ps_cache_ent *ce = cacheable ? ps_cache_find(repo_name) : NULL;
-        if (ce) ce->seen = 1;                          /* still listed, so it stays in the cache */
-        if (ce && !strncmp(ce->sha, sha, 40)) {
-            /* Same SHA is not enough: a deleted patch file must be downloaded and created again. */
-            char why[48];
-            if (ps_cache_files_exist(ce, PS_DIR, why, sizeof why)) {
-                log_line("patches: %s unchanged on GitHub (SHA %.7s), skipped", repo_name, sha);
-                r->skipped++; continue;
-            }
-            log_line("patches: %s unchanged on GitHub but %s, downloading again", repo_name, why);
-        }
-        size_t len; char *xml = ps_get(u, &len);
-        if (!xml) { r->errors++; continue; }
-        int errors_before = r->errors;
-        ps_apply(r, PS_DIR, files, count, repo_name, xml, len);
-        char csv[sizeof ps_cache[0].ids];
-        int csv_ok = cacheable && ps_ids_csv(xml, len, repo_name, csv, sizeof csv);
-        free(xml);
-        if (csv_ok && r->errors == errors_before) ps_cache_set(repo_name, sha, csv);
     }
-    free(list);
-    ps_cache_save();
-    ps_move_settings(r, PS_DIR);
-    log_line("patches: listing had %d repository XMLs, %d other entries skipped", listed, skipped);
-    int changed = r->files_updated + r->files_created;
-    if (!r->games && !r->skipped) snprintf(r->message, sizeof(r->message), "Game patches: no patch files found in the repository");
-    else if (!r->games) snprintf(r->message, sizeof(r->message), "Game patches: up to date, %d file%s unchanged%s",
-                                 r->skipped, r->skipped == 1 ? "" : "s", r->errors ? ", errors in log" : "");
-    else snprintf(r->message, sizeof(r->message), "Game patches: %d game%s, %d file%s updated, %d created, %d file%s unchanged%s%s%s%.120s",
-                  r->games, r->games == 1 ? "" : "s", r->files_updated, r->files_updated == 1 ? "" : "s", r->files_created,
-                  r->files_unchanged + r->skipped, r->files_unchanged + r->skipped == 1 ? "" : "s", r->renamed ? ", same patches renamed" : "", r->errors ? ", errors in log" : "", changed && r->backup_dir[0] ? "\nBackup: " : "",
-                  changed && r->backup_dir[0] ? r->backup_dir : "");
+    *out = buf; *out_len = o;
+    return 0;
 }
