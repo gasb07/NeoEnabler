@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.0
+
+- Experimental 8GB Mode for firmware 13.00 contributed by [arthurprogramming](https://github.com/arthurprogramming)
+- Experimental 8GB Mode for firmware 12.02 contributed by [boykopovar](https://github.com/boykopovar)
+- Implemented a cache to speed up patch sync drastically. Cache will be created after running this version for the first time. 
+
 ## 0.7.0
 
 - Experimental 8 GB support for 12.20 contributed by [Serotoniner](https://github.com/Serotoniner)
