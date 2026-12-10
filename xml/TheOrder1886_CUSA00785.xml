@@ -8,7 +8,7 @@
     <ID>CUSA00100</ID>
     <ID>CUSA00670</ID>
   </TitleID>
-  <Metadata Title="The Order 1886" Name="Native 4K (PS4 Pro mode)" NeoRequires="pro" Note="3840x2160 output and render in PS4 Pro mode. Enable only one resolution entry. Requires NEO Enabler and the PS5 set to 2160p." Author="Local experiment" PatchVer="1.0" AppVer="01.02" AppElf="eboot.bin">
+  <Metadata Title="The Order 1886" Name="Native 4K (PS4 Pro mode)" NeoRequires="pro" Note="3840x2160 output and render in PS4 Pro mode. Enable only one resolution entry. Requires NEO Enabler and the PS5 set to 2160p." Author="gasb07" PatchVer="1.0" AppVer="01.02" AppElf="eboot.bin">
     <PatchList>
       <Line Type="bytes" Address="0x410234" Value="0d00000000" />
       <Line Type="bytes" Address="0xc30736" Value="be00000000" />
