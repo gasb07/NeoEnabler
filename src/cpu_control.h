@@ -49,11 +49,14 @@ static inline void cpu_sleep_ms(unsigned ms){(void)ms;}
 #include <unistd.h>
 #include <sys/ioctl.h>
 #include <errno.h>
-static inline int cpu_backend_supported(void){return 1;}
+#include "firmware_version.h"
+#include "pro_firmware.h"
+static inline int cpu_backend_supported(void){return pro_find(fw_raw_version()>>16)!=NULL;}
 static inline void cpu_sleep_ms(unsigned ms){usleep(ms*1000U);}
 /* Lowest of the 8 live core clocks (MHz), so a single slowed core shows. core_out gets every core's live clock and
  * cpu_last_pstate every core's pstate index. A core whose live clock (+8) is not plausible fails the whole read. */
 static inline int cpu_backend_read(unsigned*out,unsigned*core_out){
+ if(!cpu_backend_supported())return -1;
  int fd=open("/dev/mp1",O_RDONLY);if(fd<0)return -1;
  unsigned low=0xFFFFFFFFu,vals[CPU_CORES],ps[CPU_CORES];int bad=0;
  for(unsigned c=0;c<CPU_CORES&&!bad;c++){
