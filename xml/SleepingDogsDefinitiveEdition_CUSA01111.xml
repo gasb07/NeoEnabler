@@ -4,7 +4,7 @@
     <ID>CUSA01111</ID>
     <ID>CUSA01004</ID>
   </TitleID>
-  <Metadata Title="Sleeping Dogs: Definitive Edition" Name="1440p (PS4 Pro mode)" NeoRequires="pro" Note="2560x1440 output and render in PS4 Pro mode. Enable only one resolution entry. Requires NEO Enabler." Author="Local experiment" PatchVer="1.0" AppVer="01.01" AppElf="eboot.bin">
+  <Metadata Title="Sleeping Dogs: Definitive Edition" Name="1440p (PS4 Pro mode)" NeoRequires="pro" Note="2560x1440 output and render in PS4 Pro mode. Enable only one resolution entry. Requires NEO Enabler." Author="gasb07" PatchVer="1.0" AppVer="01.01" AppElf="eboot.bin">
     <PatchList>
       <Line Type="bytes" Address="0x56caa1" Value="e95a6b14019090909090909090" />
       <Line Type="bytes" Address="0x114bfca" Value="81c900000000" />
@@ -54,7 +54,7 @@
       <Line Type="bytes" Address="0x16b3600" Value="4d85c0742b48b87377617063686169493900751c81fa0000f4007305ba0000f4004181f900000100730641b90000010044894d984d89c54189ce4189d4e96c94ebfe000000000000000000000000000000000000000000000000000000000000e9700100004883ec08e8a2000000e81de5d2ff4883c40885c079054189c4cd41c30000000000000000000000000000000000000000000000000000000000000083fe027509c7070d00000031c0c38d46fc83f8017709c7070500000031c0c355534189ca4189d0e9fc4c9fff00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c744241001000000e913ada9ff0f1f005152488b05dfea3d00e81c000000488b05dbea3d00e810000000488b0425007fae01e8030000005a59c34885c0745c488b50084885d27453817a18000aa005754a8b4a1081e1ffdfff7f81f9288002007539c7421028800280c74208ffef00008b0a81c100f00000894a1c894a248b0a488b50184885d27412398a40010000750a818a5801000000000001c3488904250022a901ff7318488d0518000000488943184889dfe866d9ddfe48890425007fae018f4318c373776170636861696e5f62756632004883ec28e832ffffff488b0248890424488b42084889442408488b0425007fae01488b4018488b80e800000048894424104889e2b903000000e87de3d2ff4883c42885c079054189c4cd41c38b0425f421a90183f8027409488b04c5f821a901c3488b0425007fae01c38b0425f421a901ffc083f803720231c0890425f421a901c3" />
     </PatchList>
   </Metadata>
-  <Metadata Title="Sleeping Dogs: Definitive Edition" Name="1620p (PS4 Pro mode)" NeoRequires="pro" Note="2880x1620 output and render in PS4 Pro mode. Enable only one resolution entry. Requires NEO Enabler." Author="Local experiment" PatchVer="1.0" AppVer="01.01" AppElf="eboot.bin">
+  <Metadata Title="Sleeping Dogs: Definitive Edition" Name="1620p (PS4 Pro mode)" NeoRequires="pro" Note="2880x1620 output and render in PS4 Pro mode. Enable only one resolution entry. Requires NEO Enabler." Author="gasb07" PatchVer="1.0" AppVer="01.01" AppElf="eboot.bin">
     <PatchList>
       <Line Type="bytes" Address="0x56caa1" Value="e95a6b14019090909090909090" />
       <Line Type="bytes" Address="0x114bfca" Value="81c900000000" />
