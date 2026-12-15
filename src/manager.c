@@ -1537,7 +1537,7 @@ static shell_t live;
 static int live_ok;
 static uint32_t last_seq;
 static uint64_t tsc_hz = 1600000000ULL;
-static struct { int active, needs; uint32_t seq; char tid[10]; time_t since; } pending;
+static struct { int active, needs; uint32_t seq, attr_off; char tid[10]; time_t since; } pending;
 static struct { char tid[10]; uint32_t offset; } last_attr;   /* last detected ATTRIBUTE offset, for /status */
 static struct { int active, seen_game; char tid[10]; time_t since; } auto8;
 
@@ -1610,8 +1610,9 @@ static void launch_attach(int ask) {
     if (!was || ask >= 0) shim_configure(&live, force_neo, ask == 0 ? 0 : tsc_hz * LAUNCH_WAIT_S);
 }
 
-/* Compare the profiled ATTRIBUTE offset against the game's SFO for diagnostics. */
-static void launch_attr_log(const char *tid, uint64_t info) {
+/* ATTRIBUTE offset in the app info of this launch (0: the shim uses its profile offset). Logs the choice, and the
+   app info around the known offsets when the profile offset is not the one found, so a report shows the layout. */
+static uint32_t launch_attr_offset(const char *tid, uint64_t info) {
     static unsigned char buf[AD_INFO_SIZE];
     char path[96]; size_t n = 0;
     uint32_t attr, attr2 = 0;
@@ -1619,17 +1620,18 @@ static void launch_attr_log(const char *tid, uint64_t info) {
     int has_attr = sfo && !ad_sfo_int((unsigned char *)sfo, n, "ATTRIBUTE", &attr);
     int has_attr2 = sfo && !ad_sfo_int((unsigned char *)sfo, n, "ATTRIBUTE2", &attr2);
     free(sfo);
-    if (!has_attr) { log_line("launch: %s: ATTRIBUTE not found in %s, using the profile offset 0x%x", tid, path, live.attr_off); return; }
+    if (!has_attr) { log_line("launch: %s: ATTRIBUTE not found in %s, using the profile offset 0x%x", tid, path, live.attr_off); return 0; }
     if (!info || kernel_proc_copyout(live.pid, (uintptr_t)info, buf, sizeof buf)) {
         log_line("launch: %s: app info at %llx unreadable, using the profile offset 0x%x", tid, (unsigned long long)info, live.attr_off);
-        return;
+        return 0;
     }
     ad_result r; ad_pick(buf, sizeof buf, attr, has_attr2, attr2, live.attr_off, &r);
     char list[AD_MAX_CANDIDATES * 7 + 8] = ""; size_t used = 0;
     for (int i = 0; i < r.count && i < AD_MAX_CANDIDATES; i++)
         used += (size_t)snprintf(list + used, sizeof list - used, "%s0x%x", i ? " " : "", r.candidates[i]);
-    log_line("launch: %s: ATTRIBUTE 0x%x%s, matches at [%s]%s, using profile offset 0x%x", tid, attr,
-             has_attr2 ? "" : " (no ATTRIBUTE2)", list, r.count > AD_MAX_CANDIDATES ? " and more" : "", live.attr_off);
+    log_line("launch: %s: ATTRIBUTE 0x%x%s, matches at [%s]%s, %s: %s 0x%x (profile 0x%x)", tid, attr,
+             has_attr2 ? "" : " (no ATTRIBUTE2)", list, r.count > AD_MAX_CANDIDATES ? " and more" : "", r.why,
+             r.offset ? "using" : "keeping", r.offset ? r.offset : live.attr_off, live.attr_off);
     if (r.offset != live.attr_off) {
         char dump[400];   /* log lines hold 512 characters */
         for (size_t from = 0x1c0; from < 0x2a0; from += 0x70) {
@@ -1639,6 +1641,7 @@ static void launch_attr_log(const char *tid, uint64_t info) {
     }
     snprintf(last_attr.tid, sizeof last_attr.tid, "%s", tid);
     last_attr.offset = r.offset;
+    return r.offset;
 }
 
 /* The hook can only be installed after ps-patch-system has redirected the getAppInfo call. When NeoEnabler starts
@@ -1668,7 +1671,7 @@ static void launch_poll(void) {
         last_seq = seq;
         pending.active = 1; pending.seq = seq; pending.since = time(NULL);
         snprintf(pending.tid, sizeof pending.tid, "%s", tid);
-        launch_attr_log(tid, info);
+        pending.attr_off = launch_attr_offset(tid, info);
         patches_drop_8gib(tid);
         pending.needs = game_needs(tid);
         hz120_launch(tid, pending.needs);
@@ -1694,7 +1697,7 @@ static void launch_poll(void) {
             snprintf(auto8.tid, sizeof auto8.tid, "%s", pending.tid);
         } else if (!want8) auto8.active = 0;
     }
-    shim_answer(&live, pending.seq, (unsigned char)pro, live.attr_off);
+    shim_answer(&live, pending.seq, (unsigned char)pro, pending.attr_off);
     pending.active = 0;
     log_line("launch: %s starts in %s mode%s", pending.tid, pro ? "Pro" : "base",
              pro && mem_ok && ok ? (want8 ? " with 8GB Mode" : " with the original memory") : "");

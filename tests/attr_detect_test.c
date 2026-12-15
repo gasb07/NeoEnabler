@@ -1,4 +1,4 @@
-/* Host test of src/attr_detect.h: param.sfo integers, diagnostic ATTRIBUTE matches and the log dump. */
+/* Host test of src/attr_detect.h: param.sfo integers, the ATTRIBUTE offset choice and the log dump. */
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
@@ -51,7 +51,7 @@ int main(void) {
     ad_pick(info, sizeof info, 2, 1, 0, 0x214, &r);
     assert(r.offset == 0x214 && r.count == 1 && !strcmp(r.why, "firmware profile"));
 
-    /* Diagnostic mismatch: a profile offset of 0x1f4, with values at 0x214. */
+    /* a wrong profile offset: it says 0x1f4, the values are at 0x214 */
     put(info, 0x1f4, 0x12345); put(info, 0x1f8, 7);
     ad_pick(info, sizeof info, 2, 1, 0, 0x1f4, &r);
     assert(r.offset == 0x214 && !strcmp(r.why, "offset of another firmware"));
@@ -67,7 +67,7 @@ int main(void) {
     ad_pick(info, sizeof info, 2, 1, 0, 0x1f4, &r);
     assert(r.offset == 0x230 && !strcmp(r.why, "single match"));
 
-    /* Unknown layout, two matches: diagnostics are ambiguous; launches still use the profile offset. */
+    /* unknown layout, two matches: no choice, the shim keeps its profile offset */
     put(info, 0x300, 2); put(info, 0x304, 0);
     ad_pick(info, sizeof info, 2, 1, 0, 0x1f4, &r);
     assert(r.offset == 0 && r.count == 2 && !strcmp(r.why, "several matches, none known"));

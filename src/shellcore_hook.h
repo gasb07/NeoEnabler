@@ -257,7 +257,7 @@ static int shim_question(const shell_t *s, uint32_t *seq, char title[10], uint64
     return 0;
 }
 
-/* Answer (bit 0: launch in Pro mode) and the profile ATTRIBUTE offset (0: use the installed offset), then the
+/* Answer (bit 0: launch in Pro mode) and the ATTRIBUTE offset (0: the shim uses its profile offset), then the
    acknowledgement the shim waits for. */
 static int shim_answer(const shell_t *s, uint32_t seq, unsigned char answer, uint32_t attr_off) {
     return shim_write(s, SHIM_ANSWER_OFF, &attr_off, 4) || shim_write(s, SHIM_ANSWER, &answer, 1) ||
