@@ -2,6 +2,14 @@
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
+#include <stdint.h>
+#define NEO_FW_SYSCTL test_fw_sysctl
+static int test_fw_sysctl(const char *name, void *out, size_t *size, const void *input, size_t length) {
+    (void)name; (void)input; (void)length;
+    if (*size != sizeof(uint32_t)) return -1;
+    *(uint32_t *)out = 0x13200000;
+    return 0;
+}
 #define NEO_GPU_TEST 1
 static unsigned clock_mhz,writes,last_set;
 static int supported,read_fail,set_fail,restore_fail;

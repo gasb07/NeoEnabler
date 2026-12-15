@@ -1,4 +1,4 @@
-/* Host test of src/attr_detect.h: param.sfo integers, the ATTRIBUTE offset choice and the log dump. */
+/* Host test of src/attr_detect.h: param.sfo integers, diagnostic ATTRIBUTE matches and the log dump. */
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
@@ -45,18 +45,18 @@ int main(void) {
 
     unsigned char info[AD_INFO_SIZE]; ad_result r;
 
-    /* 13.20 layout: the table offset matches */
+    /* 13.20 layout: the profile offset matches */
     memset(info, 0xee, sizeof info);
     put(info, 0x214, 2); put(info, 0x218, 0);
     ad_pick(info, sizeof info, 2, 1, 0, 0x214, &r);
-    assert(r.offset == 0x214 && r.count == 1 && !strcmp(r.why, "firmware table"));
+    assert(r.offset == 0x214 && r.count == 1 && !strcmp(r.why, "firmware profile"));
 
-    /* the 13.00 case: table says 0x1f4, the values are at 0x214 */
+    /* Diagnostic mismatch: a profile offset of 0x1f4, with values at 0x214. */
     put(info, 0x1f4, 0x12345); put(info, 0x1f8, 7);
     ad_pick(info, sizeof info, 2, 1, 0, 0x1f4, &r);
     assert(r.offset == 0x214 && !strcmp(r.why, "offset of another firmware"));
 
-    /* the table offset wins over other matches */
+    /* The profile offset wins over other matches. */
     put(info, 0x1f4, 2); put(info, 0x1f8, 0);
     ad_pick(info, sizeof info, 2, 1, 0, 0x1f4, &r);
     assert(r.offset == 0x1f4 && r.count == 2);
@@ -67,7 +67,7 @@ int main(void) {
     ad_pick(info, sizeof info, 2, 1, 0, 0x1f4, &r);
     assert(r.offset == 0x230 && !strcmp(r.why, "single match"));
 
-    /* unknown layout, two matches: no choice, the shim keeps its table offset */
+    /* Unknown layout, two matches: diagnostics are ambiguous; launches still use the profile offset. */
     put(info, 0x300, 2); put(info, 0x304, 0);
     ad_pick(info, sizeof info, 2, 1, 0, 0x1f4, &r);
     assert(r.offset == 0 && r.count == 2 && !strcmp(r.why, "several matches, none known"));
@@ -97,6 +97,6 @@ int main(void) {
     char tiny[12];
     ad_dump(info, sizeof info, 0x1c0, 0x2a0, tiny, sizeof tiny);
     assert(strlen(tiny) < sizeof tiny);
-    puts("PASS attr detect: param.sfo integers, table offset first, other firmwares' offsets, single match, ambiguous, dump");
+    puts("PASS attr detect: param.sfo integers, profile offset first, other firmwares' offsets, single match, ambiguous, dump");
     return 0;
 }

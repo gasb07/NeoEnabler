@@ -1,9 +1,7 @@
-/* GPL-3.0-only. Finds the ATTRIBUTE offset in the ShellCore app info at launch time. The per-firmware table
-   (shellcore_hook.h attr_offset) was measured on 4.50, 8.00, 11.00 and 13.20 only, so on other firmwares the shim
-   can read the wrong field and the game starts in base mode. The app info holds ATTRIBUTE and ATTRIBUTE2 of the
-   game's param.sfo next to each other: the offsets where both match are candidates. The firmware's table offset
-   wins when it is one of them, then the other known offsets, then a single candidate. No PS5-only code: the
-   tests build it on the host. */
+/* GPL-3.0-only. Compare the game's SFO attributes with ShellCore app info for diagnostics.
+   Launches use the verified firmware profile offset regardless of this result. The app info holds
+   ATTRIBUTE and ATTRIBUTE2 next to each other; their matching offsets are reported as candidates.
+   No PS5-only code: the tests build it on the host. */
 #pragma once
 #include <stdint.h>
 #include <stdio.h>
@@ -48,15 +46,15 @@ static int ad_match(const unsigned char *info, size_t n, size_t off, uint32_t at
 
 /* info: n bytes of the app info. */
 static void ad_pick(const unsigned char *info, size_t n, uint32_t attr, int has_attr2, uint32_t attr2,
-                    uint32_t table_offset, ad_result *r) {
-    static const uint32_t known[] = {0x214, 0x1f4, 0x26c};
+                    uint32_t profile_offset, ad_result *r) {
+    static const uint32_t known[] = {0x21c, 0x26c, 0x1f4, 0x214};
     memset(r, 0, sizeof(*r));
     for (size_t off = AD_MIN_OFFSET; off + 8 <= n; off += 4) {
         if (!ad_match(info, n, off, attr, has_attr2, attr2)) continue;
         if (r->count < AD_MAX_CANDIDATES) r->candidates[r->count] = (uint32_t)off;
         r->count++;
     }
-    if (ad_match(info, n, table_offset, attr, has_attr2, attr2)) { r->offset = table_offset; r->why = "firmware table"; return; }
+    if (ad_match(info, n, profile_offset, attr, has_attr2, attr2)) { r->offset = profile_offset; r->why = "firmware profile"; return; }
     for (size_t k = 0; k < sizeof(known) / sizeof(known[0]); k++)
         if (ad_match(info, n, known[k], attr, has_attr2, attr2)) { r->offset = known[k]; r->why = "offset of another firmware"; return; }
     if (r->count == 1) { r->offset = r->candidates[0]; r->why = "single match"; return; }

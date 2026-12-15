@@ -4,8 +4,8 @@
 // the manager: it posts the title ID and the app info address (req_title, req_info, req_seq) and waits up to
 // wait_cycles TSC cycles for the answer (answer, answer_off, ack_seq). The manager switches the memory budget the
 // game needs before answering; the kernel reads it when it creates the game process, after this call. The manager
-// also finds the ATTRIBUTE offset in the app info (answer_off, 0 when not found): the firmware table (attr_off) is
-// the fallback. Answer bit 0 sets bit 0x00800000 (kPS4Pro) when ATTRIBUTE is exactly 2. Without an answer
+// replies with the firmware profile's ATTRIBUTE offset (answer_off); the installed profile offset (attr_off)
+// remains the fallback. Answer bit 0 sets bit 0x00800000 (kPS4Pro) when ATTRIBUTE is exactly 2. Without an answer
 // (wait_cycles 0: manager stopped, or timeout) only force_all applies, at attr_off.
 // Every Pro launch is logged as "[NEO <title>] old>new a<answer>" with printf.
 // Position independent: the manager copies it to a cave and fills the data fields below.
@@ -42,7 +42,7 @@ _start:
  jb 2b
  jmp done
 match:
- mov r10d, dword ptr [rip+attr_off]     // ATTRIBUTE offset unless the manager finds another
+ mov r10d, dword ptr [rip+attr_off]     // installed firmware profile's ATTRIBUTE offset
  movzx r14d, byte ptr [rip+force_all]   // answer when the manager does not reply
  mov rcx, qword ptr [rip+wait_cycles]
  test rcx, rcx

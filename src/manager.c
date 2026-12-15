@@ -45,6 +45,9 @@ typedef struct {
     uint32_t attribute; /* param.sfo ATTRIBUTE as launched, including the hook change */
     char unknown3[0x2a];
 } app_info_t;
+_Static_assert(sizeof(app_info_t) == 0x58, "sceKernelGetAppInfo output size");
+_Static_assert(offsetof(app_info_t, title_id) == 0x10, "sceKernelGetAppInfo title ID");
+_Static_assert(offsetof(app_info_t, attribute) == 0x28, "sceKernelGetAppInfo attribute");
 #define ATTR_PS4_PRO 0x00800000
 typedef struct { char useless[45]; char message[3075]; } notify_request_t;
 int sceKernelGetAppInfo(pid_t pid, app_info_t *info);
@@ -200,12 +203,6 @@ static char patches_message[256] = "Not checked yet";
 #define SETTINGS_PATH "/data/neo-settings"
 
 /* Firmware support is independent of a running game or an active budget. */
-/* Preserve the original firmware query during the hook diagnosis. */
-static uint32_t fw_raw_version(void) {
-    uint32_t v = 0; size_t n = sizeof(v);
-    sysctlbyname("machdep.upd_version", &v, &n, NULL, 0);
-    return v;
-}
 static int memory_supported(void) { uint32_t fw = fw_raw_version(); return mb_find_layout(fw) != NULL || mbd_find_layout(fw) != NULL; }
 /* Availability also requires a ready memory backend; an idle game is not required. */
 static int memory_available(void) { mb_snapshot m; return memory_supported() && !memory_check(&m); }
@@ -1540,7 +1537,7 @@ static shell_t live;
 static int live_ok;
 static uint32_t last_seq;
 static uint64_t tsc_hz = 1600000000ULL;
-static struct { int active, needs; uint32_t seq, attr_off; char tid[10]; time_t since; } pending;
+static struct { int active, needs; uint32_t seq; char tid[10]; time_t since; } pending;
 static struct { char tid[10]; uint32_t offset; } last_attr;   /* last detected ATTRIBUTE offset, for /status */
 static struct { int active, seen_game; char tid[10]; time_t since; } auto8;
 
@@ -1596,7 +1593,7 @@ static void drop_8gib_request(void) {
     if (!force_8gib || memory_available()) return;
     force_8gib = 0;
     int saved = !settings_save();
-    log_line("Keep 8GB Mode on: cleared, 8GB Mode is not available (needs firmware 13.20 or 13.60, 10.01, 12.02, 12.20, 12.70 and 13.00 experimental, with a validated memory launch hook)%s",
+    log_line("Keep 8GB Mode on: cleared, 8GB Mode needs a supported firmware profile and the memory launch hook%s",
              saved ? "" : " (settings not saved)");
 }
 
@@ -1613,9 +1610,8 @@ static void launch_attach(int ask) {
     if (!was || ask >= 0) shim_configure(&live, force_neo, ask == 0 ? 0 : tsc_hz * LAUNCH_WAIT_S);
 }
 
-/* ATTRIBUTE offset in the app info of this launch (0: the shim uses its table offset). Logs the choice, and the
-   app info around the known offsets when the table offset is not the one found, so a report shows the layout. */
-static uint32_t launch_attr_offset(const char *tid, uint64_t info) {
+/* Compare the profiled ATTRIBUTE offset against the game's SFO for diagnostics. */
+static void launch_attr_log(const char *tid, uint64_t info) {
     static unsigned char buf[AD_INFO_SIZE];
     char path[96]; size_t n = 0;
     uint32_t attr, attr2 = 0;
@@ -1623,18 +1619,17 @@ static uint32_t launch_attr_offset(const char *tid, uint64_t info) {
     int has_attr = sfo && !ad_sfo_int((unsigned char *)sfo, n, "ATTRIBUTE", &attr);
     int has_attr2 = sfo && !ad_sfo_int((unsigned char *)sfo, n, "ATTRIBUTE2", &attr2);
     free(sfo);
-    if (!has_attr) { log_line("launch: %s: ATTRIBUTE not found in %s, using the table offset 0x%x", tid, path, live.attr_off); return 0; }
+    if (!has_attr) { log_line("launch: %s: ATTRIBUTE not found in %s, using the profile offset 0x%x", tid, path, live.attr_off); return; }
     if (!info || kernel_proc_copyout(live.pid, (uintptr_t)info, buf, sizeof buf)) {
-        log_line("launch: %s: app info at %llx unreadable, using the table offset 0x%x", tid, (unsigned long long)info, live.attr_off);
-        return 0;
+        log_line("launch: %s: app info at %llx unreadable, using the profile offset 0x%x", tid, (unsigned long long)info, live.attr_off);
+        return;
     }
     ad_result r; ad_pick(buf, sizeof buf, attr, has_attr2, attr2, live.attr_off, &r);
     char list[AD_MAX_CANDIDATES * 7 + 8] = ""; size_t used = 0;
     for (int i = 0; i < r.count && i < AD_MAX_CANDIDATES; i++)
         used += (size_t)snprintf(list + used, sizeof list - used, "%s0x%x", i ? " " : "", r.candidates[i]);
-    log_line("launch: %s: ATTRIBUTE 0x%x%s, matches at [%s]%s, %s: %s 0x%x (table 0x%x)", tid, attr,
-             has_attr2 ? "" : " (no ATTRIBUTE2)", list, r.count > AD_MAX_CANDIDATES ? " and more" : "", r.why,
-             r.offset ? "using" : "keeping", r.offset ? r.offset : live.attr_off, live.attr_off);
+    log_line("launch: %s: ATTRIBUTE 0x%x%s, matches at [%s]%s, using profile offset 0x%x", tid, attr,
+             has_attr2 ? "" : " (no ATTRIBUTE2)", list, r.count > AD_MAX_CANDIDATES ? " and more" : "", live.attr_off);
     if (r.offset != live.attr_off) {
         char dump[400];   /* log lines hold 512 characters */
         for (size_t from = 0x1c0; from < 0x2a0; from += 0x70) {
@@ -1644,7 +1639,6 @@ static uint32_t launch_attr_offset(const char *tid, uint64_t info) {
     }
     snprintf(last_attr.tid, sizeof last_attr.tid, "%s", tid);
     last_attr.offset = r.offset;
-    return r.offset;
 }
 
 /* The hook can only be installed after ps-patch-system has redirected the getAppInfo call. When NeoEnabler starts
@@ -1674,7 +1668,7 @@ static void launch_poll(void) {
         last_seq = seq;
         pending.active = 1; pending.seq = seq; pending.since = time(NULL);
         snprintf(pending.tid, sizeof pending.tid, "%s", tid);
-        pending.attr_off = launch_attr_offset(tid, info);
+        launch_attr_log(tid, info);
         patches_drop_8gib(tid);
         pending.needs = game_needs(tid);
         hz120_launch(tid, pending.needs);
@@ -1700,7 +1694,7 @@ static void launch_poll(void) {
             snprintf(auto8.tid, sizeof auto8.tid, "%s", pending.tid);
         } else if (!want8) auto8.active = 0;
     }
-    shim_answer(&live, pending.seq, (unsigned char)pro, pending.attr_off);
+    shim_answer(&live, pending.seq, (unsigned char)pro, live.attr_off);
     pending.active = 0;
     log_line("launch: %s starts in %s mode%s", pending.tid, pro ? "Pro" : "base",
              pro && mem_ok && ok ? (want8 ? " with 8GB Mode" : " with the original memory") : "");
@@ -2041,7 +2035,7 @@ int main(void) {
                 force_neo = value; launch_attach(1);
                 amsg = value ? "Pro mode for every PS4 game: on" : "Pro mode for every PS4 game: off (follows the game patches)";
             } else if (value && !memory_available()) {
-                amsg = "8GB Mode needs firmware 13.20 or 13.60 (10.01, 12.02, 12.20, 12.70 and 13.00 experimental) with a validated memory launch hook enabled; nothing changed";
+                amsg = "8GB Mode needs a supported firmware profile and the memory launch hook";
             } else {
                 force_8gib = value;
                 if (value) memory_request(1); else if (!auto8.active) memory_request(0);
