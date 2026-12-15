@@ -89,7 +89,14 @@ int main(void){
   reset(p);partial_call=1;assert(hook_set(1)==7&&hook_state(&s)==HOOK_OFF&&state==2);
   reset(p);partial_call=2;assert(hook_set(1)==7&&hook_fatal&&state==2);
   assert(hook_state(&s)==HOOK_FATAL&&hook_set(1)==10);
-  reset(p);assert(!hook_set(1));*at(cave,1)^=1;writes=stops=0;
+  /* A v3 shim of another build: other code, same data layout, possibly at another offset. */
+  reset(p);assert(!hook_set(1));*at(cave,1)^=1;
+  assert(hook_state(&s)==HOOK_OLD&&!hook_set(1)&&hook_state(&s)==HOOK_ON);
+  reset(p);assert(!hook_set(1));
+  {unsigned char moved[sizeof shim_code];memcpy(moved,at(cave,sizeof moved),sizeof moved);memcpy(at(cave+16,sizeof moved),moved,sizeof moved);}
+  assert(hook_state(&s)==HOOK_OLD&&!hook_set(0)&&hook_state(&s)==HOOK_OFF&&s.target==frame+0x100);
+  /* Unknown code behind the call is never replaced. */
+  reset(p);assert(!hook_set(1));*at(cave+SHIM_MAGIC,1)^=1;writes=stops=0;
   assert(hook_set(1)==3&&!writes&&!stops&&hook_state(&s)==HOOK_BAD_CAVE);
   reset(p);assert(!hook_set(1));*at(cave+SHIM_ATTR_OFF,1)^=1;
   assert(hook_state(&s)==HOOK_OLD); /* replace the shim with the corrected offset */

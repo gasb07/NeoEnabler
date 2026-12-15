@@ -92,15 +92,14 @@ static int cave_has_shim(pid_t pid, uintptr_t cave, uint32_t attribute, int four
         !memcmp(a, shim_code, SHIM_PREV) && !memcmp(a + SHIM_MAGIC, shim_code + SHIM_MAGIC, SHIM_REQ_INFO - SHIM_MAGIC);
 }
 
-/* Address of the ps-patch-system hook saved in a v2 shim or a same-code v3 shim, 0 if none. */
+/* Address of the ps-patch-system hook saved in an older shim (v2, or v3 of another build), 0 if none. */
 static uintptr_t old_shim_prev(const shell_t *s, uintptr_t at) {
     unsigned char a[CAVE_SIZE]; uint64_t prev = 0;
     size_t n = s->frame_end - at < sizeof(a) ? s->frame_end - at : sizeof(a);
     if (kernel_proc_copyout(s->pid, at, a, n)) return 0;
     if (n >= V2_MAGIC + 8 && !memcmp(a + V2_MAGIC, "NEOENBL2", 8)) memcpy(&prev, a + V2_PREV, 8);
-    if (!prev && n >= SHIM_REQ_INFO && !memcmp(a, shim_code, SHIM_PREV) &&
-        !memcmp(a + SHIM_MAGIC, shim_code + SHIM_MAGIC, SHIM_REQ_INFO - SHIM_MAGIC))
-        memcpy(&prev, a + SHIM_PREV, 8);
+    for (size_t i = SHIM_MAGIC - SHIM_PREV; !prev && i + 8 <= n; i++)       /* v3: data layout fixed from prev to magic */
+        if (!memcmp(a + i, "NEOENBL3", 8)) memcpy(&prev, a + i - (SHIM_MAGIC - SHIM_PREV), 8);
     return prev >= s->frame && prev < s->frame_end - CAVE_SIZE ? (uintptr_t)prev : 0;
 }
 
