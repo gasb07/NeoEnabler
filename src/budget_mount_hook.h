@@ -6,6 +6,10 @@
 #include "step_shim_data.h"
 #include "shellcore_suspend.h"
 
+#ifndef BM_LOG
+#define BM_LOG(...) ((void)0)
+#endif
+
 typedef struct {
  uint32_t fw, function, call, import_, got, padding, cave, end, function_stack, slot_size, wrapper_stack;
  unsigned char call_bytes[5], stub[6];
@@ -242,20 +246,27 @@ static int bm_reserve(uint64_t *out){
  /* padding is the file-backed segment end, not the beginning of our allocation.
   * Other payloads can use the prefix before cave. We neither read it to claim
   * ownership nor modify it. Validate every actual reservation instead. */
- uint64_t reuse=0;
+ uint64_t reuse=0;int foreign=0;
  for(uint32_t off=p->cave;off+p->slot_size<=p->end;off+=p->slot_size){
   if(bm_read(bm.base+off,b,p->slot_size))return bm_fail("Launch-hook reservation unreadable",bm.base+off);
   size_t n=0;while(n<p->slot_size&&!b[n])n++;
-  if(n==p->slot_size){if(!*out)*out=bm.base+off;}
-  else if(!bm_retained(b)){
-   bm_padding_report();
-   return bm_fail("Reservation occupied, armed or unrecognized; reboot before retrying",bm.base+off);
-  }
+  /* keep the LAST free slot: other payloads write from the start of the padding, so a slot near its end is not
+   * overwritten when they load after us */
+  if(n==p->slot_size)*out=bm.base+off;
+  /* a slot another payload already uses: skip it and keep scanning */
+  else if(!bm_retained(b))foreign++;
   /* the previous run's own retained slot: disarmed and no longer called, and that run is gone */
   else if(bm_reuse_allowed&&off==bm_reuse_slot)reuse=bm.base+off;
  }
  if(reuse){*out=reuse;return 0;}
- return *out?0:bm_fail("No fresh reservation remains; reboot before retrying",bm.base+p->cave);
+ if(!*out){
+  bm_padding_report();
+  return bm_fail(foreign?"No free launch-hook slot left: other payloads use them"
+                        :"No fresh reservation remains; reboot before retrying",bm.base+p->cave);
+ }
+ BM_LOG("8GB Mode: launch-hook slot 0x%x selected (%d slot%s taken by other payloads)",
+        (unsigned)(*out-bm.base),foreign,foreign==1?"":"s");
+ return 0;
 }
 static int bm_permissions(void){
  uint64_t pages[]={(bm.base+bm.profile->call)&~0x3fffULL,bm.cave&~0x3fffULL};

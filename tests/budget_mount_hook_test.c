@@ -59,12 +59,13 @@ static void reset(uint32_t fw){
  memset(&bm,0,sizeof bm);bm_reuse_allowed=0;bm_reuse_slot=0;memset(main_memory,0,sizeof main_memory);memset(lib_memory,0,sizeof lib_memory);
  state=2;permission=7;stop_count=continue_count=continue_fail=continue_fail_at=stop_timeout=writes=readback_fail=pending_readback=cave_write_fail=change_on_stop=call_write_failures=0;
  main_base=MAIN_BASE;
- const bm_profile*p=bm_find(fw);assert(p);call_address=MAIN_BASE+p->call;cave_address=MAIN_BASE+p->cave;
+ const bm_profile*p=bm_find(fw);assert(p);call_address=MAIN_BASE+p->call;slot_size=p->slot_size;
+ cave_address=MAIN_BASE+p->cave+((p->end-p->cave)/slot_size-1)*slot_size; /* the hook takes the last free slot */
  unsigned char pro[]={0x55,0x48,0x89,0xe5,0x41,0x57,0x41,0x56,0x41,0x55,0x41,0x54,0x53,0x48,0x81,0xec,0xe8,0x18,0,0};
  unsigned char wrapper[sizeof pro];memcpy(wrapper,pro,sizeof pro);
  memcpy(wrapper+16,&p->wrapper_stack,4);memcpy(pro+16,&p->function_stack,4);
  unsigned char aligned[]={0x55,0x48,0x89,0xe5,0x41,0x57,0x41,0x56,0x41,0x55,0x41,0x54,0x53,0x48,0x83,0xe4,0xe0,0x48,0x81,0xec,0,0,0,0};
- memcpy(aligned+20,&p->function_stack,4);slot_size=p->slot_size;
+ memcpy(aligned+20,&p->function_stack,4);
  memcpy(at(MAIN_BASE+p->function,p->function_stack==0x1900?sizeof aligned:sizeof pro),p->function_stack==0x1900?aligned:pro,p->function_stack==0x1900?sizeof aligned:sizeof pro);
  memcpy(at(call_address,5),p->call_bytes,5);memcpy(at(MAIN_BASE+p->import_,6),p->stub,6);
  export_address=LIB_BASE+WRAPPER_OFFSET;uint64_t target=export_address;memcpy(at(MAIN_BASE+p->got,8),&target,8);memcpy(at(target,sizeof wrapper),wrapper,sizeof wrapper);
@@ -79,12 +80,12 @@ int main(void){
   field(MS_GATE,1);assert(bm_remove()==-1&&bm.attached);field(MS_GATE,0);field(MS_DIRTY,1);assert(bm_remove()==-1&&bm.attached);field(MS_DIRTY,0);
   assert(!bm_remove()&&!bm.attached&&state==2);assert(!memcmp(at(call_address,5),p->call_bytes,5));
   assert(!memcmp(at(cave_address,MS_ORIGINAL),step_code,MS_ORIGINAL));
-  bm_reuse_allowed=1;bm_reuse_slot=p->cave;
+  bm_reuse_allowed=1;bm_reuse_slot=(uint32_t)(cave_address-MAIN_BASE);
   assert(!bm_install(fw,123456)&&bm.cave==cave_address);assert(!bm_remove());
   /* The disarmed executable slot remains available to an in-flight call. */
   reset(fw);assert(!bm_install(fw,1));assert(!bm_remove());
   assert(!memcmp(at(cave_address,MS_ORIGINAL),step_code,MS_ORIGINAL));
-  if(p->end-p->cave>=2*slot_size){assert(!bm_install(fw,1)&&bm.cave==cave_address+slot_size);assert(!bm_remove());}
+  if(p->end-p->cave>=2*slot_size){assert(!bm_install(fw,1)&&bm.cave==cave_address-slot_size);assert(!bm_remove());}
   else assert(bm_install(fw,1)==-4); /* never reuse retained code */
   reset(fw);at(call_address,5)[0]^=1;assert(bm_install(fw,1)==-4&&!writes&&!stop_count);
   assert(strstr(bm.failure,"BeginAppMount2 call")&&bm.check_address==call_address);
@@ -116,19 +117,27 @@ int main(void){
    assert(!memcmp(at(MAIN_BASE+0x1962700,sizeof observed),observed,sizeof observed));
    assert(!bm_remove());
   }
-  /* Any unknown nonzero data INSIDE the pool must still fail before writes. */
+  /* A slot taken by another payload (unknown nonzero data) is skipped, never overwritten: the hook takes the last
+     free slot. Only when every slot of the pool is taken does the install fail, and then before any write. */
   for(uint32_t slot=p->cave;slot+slot_size<=p->end;slot+=slot_size){
-   reset(fw);at(MAIN_BASE+slot,slot_size)[slot_size-1]=1;
-   assert(bm_install(fw,1)==-4&&!writes&&!stop_count);
-   assert(strstr(bm.failure,"Reservation occupied")&&bm.check_address==MAIN_BASE+slot);
+   reset(fw);unsigned char other[1024];memset(other,0xcc,slot_size);memcpy(at(MAIN_BASE+slot,slot_size),other,slot_size);
+   uint32_t free_slot=0;
+   for(uint32_t s=p->cave;s+slot_size<=p->end;s+=slot_size)if(s!=slot)free_slot=s;
+   if(free_slot){
+    assert(!bm_install(fw,1)&&bm.attached&&bm.cave==MAIN_BASE+free_slot);
+    assert(!bm_remove());
+   }else assert(bm_install(fw,1)==-4&&!writes&&!stop_count&&strstr(bm.failure,"No free launch-hook slot"));
+   assert(!memcmp(at(MAIN_BASE+slot,slot_size),other,slot_size));
   }
+  reset(fw);for(uint32_t slot=p->cave;slot+slot_size<=p->end;slot+=slot_size)at(MAIN_BASE+slot,slot_size)[slot_size-1]=1;
+  assert(bm_install(fw,1)==-4&&!writes&&!stop_count&&strstr(bm.failure,"No free launch-hook slot"));
   /* Killing the payload without Quit (rest mode): an idle armed orphan of ours is disarmed, the call restored and a
      fresh slot used; the orphan stays as a retained slot. */
   reset(fw);assert(!bm_install(fw,1));field(MS_ENABLED,1);
   memset(&bm,0,sizeof bm);writes=stop_count=continue_count=0;
   if(p->end-p->cave>=2*slot_size){
    assert(!bm_install(fw,1)&&bm.recovered&&bm.attached&&state==2&&stop_count==2&&continue_count==2);
-   assert(bm.cave==cave_address+slot_size&&!memcmp(at(call_address,5),bm.redirect,5));
+   assert(bm.cave==cave_address-slot_size&&!memcmp(at(call_address,5),bm.redirect,5));
   }else assert(bm_install(fw,1)==-4&&bm.recovered&&!bm.attached);
   {uint32_t v;memcpy(&v,at(cave_address+MS_ENABLED,4),4);assert(!v);}
   assert(!bm_remove()&&!memcmp(at(call_address,5),p->call_bytes,5));
@@ -141,7 +150,7 @@ int main(void){
    assert(!memcmp(at(call_address,5),redirect,5)&&!memcmp(bm.redirect,redirect,5));
    uint32_t v;uint64_t c;memcpy(&v,at(old_cave+MS_ENABLED,4),4);assert(!v);memcpy(&v,at(old_cave+MS_SEQ,4),4);assert(!v);
    memcpy(&c,at(old_cave+MS_WAIT_CYCLES,8),8);assert(c==999);assert(!memcmp(at(old_cave,MS_ORIGINAL),step_code,MS_ORIGINAL));
-   for(size_t z=slot_size;z<2*slot_size&&cave_address+z<MAIN_BASE+p->end;z++)assert(!at(cave_address,2*slot_size)[z]);           /* no fresh slot used */
+   if(p->end-p->cave>=2*slot_size)for(size_t z=0;z<slot_size;z++)assert(!at(cave_address-slot_size,slot_size)[z]);           /* no fresh slot used */
    assert(!bm_remove()&&!memcmp(at(call_address,5),p->call_bytes,5));}
   /* Recovery must apply the same ABI/permission guards as a new installation,
      and recheck immutable code under SIGSTOP before changing the mailbox. */
@@ -164,10 +173,10 @@ int main(void){
      otherwise (not allowed, or another slot) a fresh slot is used as before. */
   for(int mode=0;mode<3;mode++){
    reset(fw);assert(!bm_install(fw,1));assert(!bm_remove());uint32_t used=(uint32_t)(bm.cave-MAIN_BASE);
-   memset(&bm,0,sizeof bm);bm_reuse_allowed=mode!=0;bm_reuse_slot=mode==2?used+1024:used;
+   memset(&bm,0,sizeof bm);bm_reuse_allowed=mode!=0;bm_reuse_slot=mode==2?used-slot_size:used;
    int rc=bm_install(fw,5);
    if(mode==1){assert(!rc&&bm.attached&&bm.cave==MAIN_BASE+used);}
-   else if(p->end-p->cave>=2*slot_size){assert(!rc&&bm.attached&&bm.cave==MAIN_BASE+used+slot_size);}
+   else if(p->end-p->cave>=2*slot_size){assert(!rc&&bm.attached&&bm.cave==MAIN_BASE+used-slot_size);}
    else{assert(rc==-4&&!bm.attached);continue;}
    assert(!memcmp(at(call_address,5),bm.redirect,5));
    uint64_t c;memcpy(&c,at(bm.cave+MS_WAIT_CYCLES,8),8);assert(c==5);
