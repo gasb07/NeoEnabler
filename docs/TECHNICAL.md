@@ -8,7 +8,8 @@ ps-patch-system copies its code to the start of the `SceShellCore` `eh_frame`, m
 the `getAppInfo` call to its own hook. NEO Enabler chains onto that hook:
 
 1. The manager takes the address of the `getAppInfo` call from the exact firmware profile (`src/pro_firmware.h`) and
-   checks the instructions around it. The call must point inside `eh_frame` (the ps-patch-system hook), otherwise the panel shows
+   checks the instructions around it. When they differ, it searches for the call with the ps-patch-system patterns
+   (4.00 and later). The call must point inside `eh_frame` (the ps-patch-system hook), otherwise the panel shows
    "ps-patch-system not loaded".
 2. The shim (`src/shim.S`, position independent) is copied to the last 512 bytes of `eh_frame` and the call is
    redirected to it. The shim calls the ps-patch-system hook first. For PS4 title IDs it then posts the title ID and

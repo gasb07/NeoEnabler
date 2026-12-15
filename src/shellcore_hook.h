@@ -1,6 +1,7 @@
 /* GPL-3.0-only. Finds, installs and removes the NEO launch hook (shim.S) in SceShellCore.
    The call site is the getAppInfo call that ps-patch-system redirects to its own hook, selected from
-   verified retail profiles derived from the exact ShellCore ELF. The shim goes to
+   retail profiles derived from the exact ShellCore ELF. When the code at the profile address differs, it is searched
+   with the patterns ps-patch-system uses (patch/patch_shellcore.c, patchGetAppInfoSfo). The shim goes to
    a cave at the end of the ShellCore eh_frame (ps-patch-system places its own code at the start of it and
    makes the whole module RWX) and calls the ps-patch-system hook before changing the attribute. */
 #pragma once
@@ -36,15 +37,26 @@ enum {
     HOOK_NO_PATCH_SYSTEM = -1, /* call target outside eh_frame or memory not RWX */
     HOOK_BAD_CAVE = -2,        /* cave holds something other than this shim */
     HOOK_UNSUPPORTED_FW = -3,
-    HOOK_NO_SITE = -4,         /* profiled call context differs */
+    HOOK_NO_SITE = -4,         /* profile address differs and no pattern matched */
     HOOK_FATAL = -5,
+};
+
+/* PS5 patterns from ps-patch-system patchGetAppInfoSfo; offset points to the e8 call. Index > 1 passes pInfo as
+   the fourth argument (ps-patch-system __export_PS5_GetAppInfoHook2). */
+static const struct { const char *pattern; size_t offset; } site_patterns[] = {
+    {"e8 ? ? ? ? 48 8b 85 ? ? ? ? 4c 89 ? ? 89 ? 48 8b 70 10 e8 ? ? ? ?", 22},            /* 4.00-6.00 & 8.00 */
+    {"49 8b 76 10 4c 89 ef 4c 89 e2 e8 ? ? ? ? 85 c0 0f 89", 10},                         /* 7.00 */
+    {"48 8b 85 ? ? ? ? 48 8d 75 ? 4c 89 ef 4c 89 ? 48 8b 50 10 e8 ? ? ? ? 41 89 ?", 21},  /* 9.00 - 10.xx */
+    {"49 8b 55 10 48 8b bd ? ? ? ? 48 8d 75 ? 4c 89 e1 e8 ? ? ? ? 41 89 c6", 18},         /* 11.00+ */
+    {"49 8b 55 10 48 8b bd ? ? ? ? 48 8b 8d ? ? ? ? 48 8d 75 ? e8 ? ? ? ? 41 89 c6", 22}, /* 12.00+ */
 };
 
 typedef struct {
     pid_t pid;
-    uintptr_t site, cave, frame, frame_end, target;
+    uintptr_t base, site, cave, frame, frame_end, target;
     int four_args;
     uint32_t attr_off;
+    int searched;              /* call site found by pattern, not at the profile address */
 } shell_t;
 static int hook_fatal;
 
@@ -64,6 +76,56 @@ static pid_t find_proc(const char *comm) {
         off += (size_t)ki->ki_structsize;
     }
     free(buf); return pid;
+}
+
+static size_t parse_pattern(const char *p, unsigned char *bytes, unsigned char *mask, size_t cap) {
+    size_t n = 0;
+    while (*p && n < cap) {
+        if (*p == ' ') { p++; continue; }
+        if (*p == '?') { bytes[n] = 0; mask[n++] = 0; p++; continue; }
+        bytes[n] = (unsigned char)strtoul(p, NULL, 16); mask[n++] = 1; p += 2;
+    }
+    return n;
+}
+
+/* First match of the pattern in [start, start+size), plus offset; 0 when not found. */
+static uintptr_t scan(pid_t pid, uintptr_t start, size_t size, const char *pattern, size_t offset) {
+    unsigned char bytes[64], mask[64];
+    size_t plen = parse_pattern(pattern, bytes, mask, sizeof(bytes));
+    const size_t chunk = 1 << 20;
+    unsigned char *buf = malloc(chunk + sizeof(bytes));
+    if (!buf || !plen) { free(buf); return 0; }
+    uintptr_t found = 0;
+    for (size_t pos = 0; pos < size && !found; pos += chunk) {
+        size_t len = size - pos < chunk + plen - 1 ? size - pos : chunk + plen - 1;
+        if (len < plen || kernel_proc_copyout(pid, start + pos, buf, len)) continue;
+        for (size_t i = 0; i + plen <= len && !found; i++) {
+            if (buf[i] != bytes[0]) continue;
+            size_t k = 1;
+            while (k < plen && (!mask[k] || buf[i + k] == bytes[k])) k++;
+            if (k == plen) found = start + pos + i + offset;
+        }
+    }
+    free(buf);
+    return found;
+}
+
+/* Pattern search (~1 s), once per ShellCore pid and never while ShellCore is stopped. */
+static pid_t search_pid = -1;
+static uintptr_t search_site;
+static int search_four, search_off;
+static uintptr_t search_call(pid_t pid, uintptr_t base, size_t size, int *four_args) {
+    if (pid != search_pid) {
+        if (search_off) return 0;
+        search_site = 0;
+        for (size_t i = 0; i < sizeof(site_patterns) / sizeof(site_patterns[0]) && !search_site; i++) {
+            search_site = scan(pid, base, size, site_patterns[i].pattern, site_patterns[i].offset);
+            search_four = i > 1;
+        }
+        search_pid = pid;
+    }
+    if (search_site) *four_args = search_four;
+    return search_site;
 }
 
 static int read_call(pid_t pid, uintptr_t site, uintptr_t *target) {
@@ -103,7 +165,7 @@ static uintptr_t old_shim_prev(const shell_t *s, uintptr_t at) {
     return prev >= s->frame && prev < s->frame_end - CAVE_SIZE ? (uintptr_t)prev : 0;
 }
 
-/* Exact retail profile and nearby instructions replace a module-wide pattern scan. */
+/* The exact retail profile and nearby instructions give the call site; the pattern search is the fallback. */
 static int hook_state(shell_t *s) {
     memset(s, 0, sizeof(*s));
     if (hook_fatal) return HOOK_FATAL;
@@ -121,14 +183,18 @@ static int hook_state(shell_t *s) {
         obj.eh_frame_size > obj.mapsize - (obj.eh_frame - obj.mapbase) ||
         obj.eh_frame_size < CAVE_MIN_OFFSET + CAVE_SIZE)
         return HOOK_UNSUPPORTED_FW;
+    s->base = obj.mapbase;
     s->site = obj.mapbase + profile->site;
     s->frame = obj.eh_frame; s->frame_end = obj.eh_frame + obj.eh_frame_size;
     s->cave = (s->frame_end - CAVE_SIZE) & ~(uintptr_t)15;
-    unsigned char context[24]; int32_t rel;
+    unsigned char context[24];
     if (kernel_proc_copyout(s->pid, s->site - 16, context, sizeof context) || context[16] != 0xe8 ||
-        memcmp(context, profile->before, 16) || memcmp(context + 21, profile->after, 3))
-        return HOOK_NO_SITE;
-    memcpy(&rel, context + 17, sizeof rel); s->target = s->site + 5 + (intptr_t)rel;
+        memcmp(context, profile->before, 16) || memcmp(context + 21, profile->after, 3)) {
+        s->site = fw_major() >= 0x400 ? search_call(s->pid, obj.mapbase, obj.mapsize, &s->four_args) : 0;
+        if (!s->site) return HOOK_NO_SITE;
+        s->searched = 1;
+    }
+    if (read_call(s->pid, s->site, &s->target)) return HOOK_NO_SITE;
     if (kernel_get_vmem_protection(s->pid, s->site & ~(uintptr_t)(PAGE - 1), PAGE) != 7 ||
         kernel_get_vmem_protection(s->pid, s->cave & ~(uintptr_t)(PAGE - 1), PAGE) != 7 ||
         kernel_get_vmem_protection(s->pid, (s->cave + sizeof(shim_code) - 1) & ~(uintptr_t)(PAGE - 1), PAGE) != 7)
@@ -173,7 +239,7 @@ static const char *state_text(int st) {
     case HOOK_BAD_CAVE: return "unknown code in the hook area";
     case HOOK_FATAL: return "hook state uncertain; reboot required";
     case HOOK_UNSUPPORTED_FW: return "unsupported firmware or ShellCore";
-    default: return "getAppInfo call context differs from firmware profile";
+    default: return "getAppInfo call not found in ShellCore";
     }
 }
 
@@ -191,7 +257,10 @@ static int hook_set(int enable) {
     int rc = 0;
     uintptr_t target = s.target, old_prev = 0;
     shell_t again;
-    if (hook_state(&again) != st || again.pid != s.pid || again.site != s.site ||
+    search_off = 1;
+    int st_again = hook_state(&again);
+    search_off = 0;
+    if (st_again != st || again.pid != s.pid || again.site != s.site ||
         again.cave != s.cave || again.frame != s.frame || again.target != target ||
         (st == HOOK_OLD && !(old_prev = old_shim_prev(&again, target)))) rc = 6;
     else if (old_prev && write_call(s.pid, s.site, old_prev)) {

@@ -1216,6 +1216,7 @@ static int do_set(int enable, char *msg, size_t cap, int show) {
     if (!enable && !rc && (s.pid <= 0 || !s.frame || v4_remove(s.pid, s.frame))) rc = 9;
     if (!rc) snprintf(msg, cap, "NeoEnabler %s", enable ? "enabled" : "disabled");
     else snprintf(msg, cap, "NeoEnabler: failed to %s (rc=%d, state: %s)", enable ? "enable" : "disable", rc, state_text(st));
+    if (s.searched) log_line("hook: getAppInfo call not at the profile address, found by search at +0x%lx", (unsigned long)(s.site - s.base));
     if (show) notify(msg); else log_line("%s", msg);
     return rc;
 }

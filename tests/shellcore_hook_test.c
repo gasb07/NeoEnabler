@@ -67,6 +67,12 @@ static void reset(const pro_profile *p){
  unsigned char call[5]={0xe8};int32_t displacement=(int32_t)(frame+0x100-site-5);
  memcpy(call+1,&displacement,4);memcpy(at(site,5),call,5);
 }
+/* ShellCore whose call is not at the profile address: the 13.x code around the call, somewhere else. */
+static void move_call(const pro_profile *p){
+ static const unsigned char code[]={0x49,0x8b,0x55,0x10,0x48,0x8b,0xbd,1,2,3,4,0x48,0x8b,0x8d,5,6,7,8,0x48,0x8d,0x75,0xb0,0xe8,0,0,0,0,0x41,0x89,0xc6};
+ reset(p);memset(at(site-16,24),0,24);site=BASE+0x1234567;memcpy(at(site-22,sizeof code),code,sizeof code);
+ int32_t displacement=(int32_t)(frame+0x100-site-5);memcpy(at(site+1,4),&displacement,4);search_pid=-1;
+}
 int main(void){
  assert(sizeof pro_profiles/sizeof pro_profiles[0]==63);
  assert(pro_find(0x1300)->attribute==0x214);
@@ -105,5 +111,15 @@ int main(void){
   assert(hook_state(&s)==HOOK_OLD);
   assert(!hook_set(0)&&hook_state(&s)==HOOK_OFF);
  }
+ /* The call site is searched only when the profile address does not match, and the same guards apply. */
+ const pro_profile *p=pro_find(0x1300);shell_t s;
+ move_call(p);assert(hook_state(&s)==HOOK_OFF&&s.searched&&s.site==site&&s.attr_off==p->attribute&&s.four_args==1);
+ assert(!hook_set(1)&&hook_state(&s)==HOOK_ON&&!hook_set(0)&&hook_state(&s)==HOOK_OFF&&s.target==frame+0x100);
+ move_call(p);permission=5;assert(hook_set(1)==3&&!writes&&!stops);
+ move_call(p);*at(site,1)=0x90;assert(hook_set(1)==3&&!writes&&!stops&&hook_state(&s)==HOOK_NO_SITE);
+ reset(p);search_pid=-1;assert(hook_state(&s)==HOOK_OFF&&!s.searched&&search_pid==-1);
+ /* ShellCore changes after the stop: refused without a search while it is stopped. */
+ reset(p);change_on_stop=1;assert(hook_set(1)==6&&!writes&&state==2&&search_pid==-1);
+ move_call(pro_find(0x320));assert(hook_set(1)==3&&!writes&&search_pid==-1); /* the patterns start at 4.00 */
  puts("PASS: 63 Pro profiles, exact context, ATTRIBUTE/GPU ABI, stopped writes, ownership and rollback");
 }
