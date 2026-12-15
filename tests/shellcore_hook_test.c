@@ -55,10 +55,14 @@ static int mock_usleep(unsigned n){(void)n;return 0;}
 #define kill mock_kill
 #define usleep mock_usleep
 #include "../src/shellcore_hook.h"
+/* The cave is the tail of the ShellCore eh_frame, so a clean boot has unwind records there, not zeros.
+ * First bytes of the cave in the 13.60 ShellCore. */
+static const unsigned char unwind[]={0xff,0x41,0x0e,0x10,0x86,0x02,0x43,0x0d,0x06,0x43,0x83,0x04,0x8e,0x03,0x02,0x97};
 static void reset(const pro_profile *p){
  memset(memory,0,sizeof memory);firmware=(uint32_t)p->firmware<<16;fw_cached_raw=0;
  state=2;permission=7;writes=stops=continues=timeout_stop=change_on_stop=partial_call=hook_fatal=0;
  site=BASE+p->site;frame=BASE+0x2200000;cave=frame+0x12000-CAVE_SIZE;
+ for(unsigned i=0;i<0x12000;i++)*at(frame+i,1)=unwind[i%sizeof unwind];
  memcpy(at(site-16,16),p->before,16);memcpy(at(site+5,3),p->after,3);
  unsigned char call[5]={0xe8};int32_t displacement=(int32_t)(frame+0x100-site-5);
  memcpy(call+1,&displacement,4);memcpy(at(site,5),call,5);
@@ -76,7 +80,9 @@ int main(void){
   reset(p);*at(site-1,1)^=1;assert(hook_set(1)==3&&!writes&&!stops);
   reset(p);*at(site+5,1)^=1;assert(hook_set(1)==3&&!writes&&!stops);
   reset(p);permission=5;assert(hook_set(1)==3&&!writes&&!stops);
-  reset(p);*at(cave,1)=0xcc;assert(hook_set(1)==3&&!writes&&!stops);
+  /* Only the cave and the call are written. */
+  reset(p);assert(!hook_set(1)&&*at(cave-1,1)==unwind[(0x12000-CAVE_SIZE-1)%sizeof unwind]);
+  assert(*at(cave+sizeof shim_code,1)==unwind[(0x12000-CAVE_SIZE+sizeof shim_code)%sizeof unwind]);
   reset(p);state=4;assert(hook_set(1)==5&&!writes&&!continues);
   reset(p);timeout_stop=1;assert(hook_set(1)==5&&!writes&&continues==1);
   reset(p);change_on_stop=1;assert(hook_set(1)==6&&!writes&&state==2);

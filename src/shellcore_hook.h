@@ -91,15 +91,6 @@ static int cave_has_shim(pid_t pid, uintptr_t cave, uint32_t attribute, int four
     return offset == attribute && a[SHIM_FOUR_ARGS] == four_args &&
         !memcmp(a, shim_code, SHIM_PREV) && !memcmp(a + SHIM_MAGIC, shim_code + SHIM_MAGIC, SHIM_REQ_INFO - SHIM_MAGIC);
 }
-static int cave_available(pid_t pid, uintptr_t cave) {
-    unsigned char bytes[sizeof(shim_code)];
-    if (kernel_proc_copyout(pid, cave, bytes, sizeof bytes)) return 0;
-    size_t i = 0;
-    while (i < sizeof bytes && !bytes[i]) i++;
-    return i == sizeof bytes ||
-        (!memcmp(bytes, shim_code, SHIM_PREV) &&
-         !memcmp(bytes + SHIM_MAGIC, shim_code + SHIM_MAGIC, SHIM_REQ_INFO - SHIM_MAGIC));
-}
 
 /* Address of the ps-patch-system hook saved in a v2 shim or a same-code v3 shim, 0 if none. */
 static uintptr_t old_shim_prev(const shell_t *s, uintptr_t at) {
@@ -146,8 +137,7 @@ static int hook_state(shell_t *s) {
     if (s->target == s->cave && cave_has_shim(s->pid, s->cave, s->attr_off, s->four_args)) return HOOK_ON;
     if (s->target == s->cave)
         return old_shim_prev(s, s->cave) ? HOOK_OLD : HOOK_BAD_CAVE;
-    if (s->target >= s->frame && s->target < s->cave)
-        return cave_available(s->pid, s->cave) ? HOOK_OFF : HOOK_BAD_CAVE;
+    if (s->target >= s->frame && s->target < s->cave) return HOOK_OFF;   /* the cave still holds unwind records on a clean boot: never require it to be empty */
     return HOOK_NO_PATCH_SYSTEM;
 }
 
