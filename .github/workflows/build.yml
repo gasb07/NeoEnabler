@@ -119,6 +119,11 @@ jobs:
       - name: Build payload
         run: PS5_PAYLOAD_SDK="$HOME/ps5-payload-sdk" bash build.sh
 
+      - name: Test the Pro mode hook with the built shim (host only)
+        run: |
+          cc -O2 -Wall -Wextra -Werror -Wno-unused-function -Ibuild tests/shellcore_hook_test.c -o /tmp/neo-shellcore-hook-test
+          /tmp/neo-shellcore-hook-test
+
       - name: Checksum
         run: cd build && sha256sum neo-manager.elf > neo-manager.elf.sha256
 
