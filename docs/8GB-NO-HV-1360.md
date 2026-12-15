@@ -60,13 +60,13 @@ or backing validation on 13.60 hardware.
 | Import stub | `0x195b690` | `0x195c3b0` |
 | GOT slot | `0x2067458` | `0x2067460` |
 | libkernel_sys wrapper | `0x42850` | `0x42850` |
-| Fresh reservations start | `0x1962000` | `0x1963000` |
-| Padding end | `0x1964000` | `0x1964000` |
+| Reservations start | `0x1ff2000` | `0x1ff2000` |
+| Padding end | `0x1ff4000` | `0x1ff4000` |
 
 The 13.60 GOT has the unique JUMP_SLOT relocation for NID `HRDq-RDIGmI`;
 libkernel exports the corresponding wrapper at `0x42850`. The wrapper's first
 48 bytes match 13.20, while six relative operand bytes differ in the captured
-body. Reservations are in the executable mapping's page-rounded tail. The actual
+body. Reservations are in the page-rounded tail of the segment that holds `eh_frame`. The actual
 slots are checked for zero bytes or recognized disarmed retained shims and RWX at
 runtime. The prefix before the reservation pool is preserved and is not required
 to be empty; see [the 13.60 investigation](PADDING-PREFLIGHT-1360.md).
