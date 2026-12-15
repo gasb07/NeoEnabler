@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.0
+
+- Pro mode and 8GB Mode now have data for 63 firmware versions, from 1.00 to 13.60, contributed by
+  [drakmor](https://github.com/drakmor). Firmware versions that nobody has tested on a console yet are experimental.
+- NeoEnabler now checks more of the system before it changes anything, and changes nothing when something does not
+  match what it expects.
+- Fixed the Pro mode setting used on firmware 13.00.
+
 ## 0.8.0
 
 - Experimental 8GB Mode for firmware 13.00 contributed by [arthurprogramming](https://github.com/arthurprogramming)
