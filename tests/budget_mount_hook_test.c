@@ -57,7 +57,7 @@ static int mock_usleep(unsigned u){(void)u;return 0;}
 #include "../src/budget_mount_hook.h"
 static void reset(uint32_t fw){
  memset(&bm,0,sizeof bm);bm_reuse_allowed=0;bm_reuse_slot=0;memset(main_memory,0,sizeof main_memory);memset(lib_memory,0,sizeof lib_memory);
- state=2;permission=7;stop_count=continue_count=continue_fail=continue_fail_at=stop_timeout=writes=readback_fail=pending_readback=cave_write_fail=change_on_stop=call_write_failures=0;
+ state=2;permission=7;stop_count=continue_count=continue_fail=continue_fail_at=stop_timeout=writes=readback_fail=pending_readback=cave_write_fail=change_on_stop=call_write_failures=active_at_stop=0;
  main_base=MAIN_BASE;
  const bm_profile*p=bm_find(fw);assert(p);call_address=MAIN_BASE+p->call;slot_size=p->slot_size;
  cave_address=MAIN_BASE+p->cave+((p->end-p->cave)/slot_size-1)*slot_size; /* the hook takes the last free slot */
@@ -79,12 +79,12 @@ int main(void){
   bm_mailbox mail;assert(!bm_mail(&mail)&&!mail.enabled&&!mail.active);field(MS_ENABLED,1);assert(!bm_command(1,9));assert(!bm_mail(&mail)&&mail.response_seq==9&&mail.command==1);
   field(MS_GATE,1);assert(bm_remove()==-1&&bm.attached);field(MS_GATE,0);field(MS_DIRTY,1);assert(bm_remove()==-1&&bm.attached);field(MS_DIRTY,0);
   assert(!bm_remove()&&!bm.attached&&state==2);assert(!memcmp(at(call_address,5),p->call_bytes,5));
-  assert(!memcmp(at(cave_address,MS_ORIGINAL),step_code,MS_ORIGINAL));
-  bm_reuse_allowed=1;bm_reuse_slot=(uint32_t)(cave_address-MAIN_BASE);
+  for(size_t z=0;z<slot_size;z++)assert(!at(cave_address,slot_size)[z]); /* Quit clears its slot */
   assert(!bm_install(fw,123456)&&bm.cave==cave_address);assert(!bm_remove());
-  /* The disarmed executable slot remains available to an in-flight call. */
-  reset(fw);assert(!bm_install(fw,1));assert(!bm_remove());
-  assert(!memcmp(at(cave_address,MS_ORIGINAL),step_code,MS_ORIGINAL));
+  /* A thread still inside the shim after the restore keeps the slot as retained code. */
+  reset(fw);assert(!bm_install(fw,1));stop_count=0;active_at_stop=2;assert(!bm_remove()&&!bm.attached&&state==2&&stop_count==2);
+  active_at_stop=0;assert(!memcmp(at(cave_address,MS_ORIGINAL),step_code,MS_ORIGINAL));
+  {uint32_t z=0;memcpy(at(cave_address+MS_ACTIVE,4),&z,4);}
   if(p->end-p->cave>=2*slot_size){assert(!bm_install(fw,1)&&bm.cave==cave_address-slot_size);assert(!bm_remove());}
   else assert(bm_install(fw,1)==-4); /* never reuse retained code */
   reset(fw);at(call_address,5)[0]^=1;assert(bm_install(fw,1)==-4&&!writes&&!stop_count);
@@ -169,10 +169,11 @@ int main(void){
    assert(bm_install(fw,1)==-4&&!writes&&!bm.attached&&state==2);
    assert(!memcmp(at(call_address,5),redirect,5));
   }
-  /* After Quit the previous run's retained slot is reused when that run is gone and it is the slot it recorded;
+  /* A slot that Quit could not clear: the previous run's retained slot is reused when that run is gone and it is the slot it recorded;
      otherwise (not allowed, or another slot) a fresh slot is used as before. */
   for(int mode=0;mode<3;mode++){
-   reset(fw);assert(!bm_install(fw,1));assert(!bm_remove());uint32_t used=(uint32_t)(bm.cave-MAIN_BASE);
+   reset(fw);assert(!bm_install(fw,1));stop_count=0;active_at_stop=2;assert(!bm_remove());active_at_stop=0;
+   {uint32_t z=0;memcpy(at(cave_address+MS_ACTIVE,4),&z,4);}uint32_t used=(uint32_t)(bm.cave-MAIN_BASE);
    memset(&bm,0,sizeof bm);bm_reuse_allowed=mode!=0;bm_reuse_slot=mode==2?used-slot_size:used;
    int rc=bm_install(fw,5);
    if(mode==1){assert(!rc&&bm.attached&&bm.cave==MAIN_BASE+used);}
@@ -216,6 +217,8 @@ int main(void){
   reset(fw);assert(!bm_install(fw,1));continue_fail=1;assert(bm_remove()==-101&&bm.fatal&&bm.stopped);
   reset(fw);assert(!bm_install(fw,1));continue_fail_at=continue_count+1;
   assert(bm_remove()==-101&&bm.fatal&&bm.stopped&&!bm.attached); /* propagate detach resume failure */
+  reset(fw);assert(!bm_install(fw,1));continue_fail_at=continue_count+2;
+  assert(bm_remove()==-101&&bm.fatal&&bm.stopped&&!bm.attached); /* same while clearing the slot */
  }
  assert(bm_find(0x14000000)==NULL);
  puts("PASS: production mount hook profiles, guards, stopped writes, rollback, retained slots, orphan recovery and reuse, slot reuse after Quit, detach races and resume failures");return 0;
