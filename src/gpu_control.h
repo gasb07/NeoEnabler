@@ -21,6 +21,7 @@ static int gpu_target_valid(unsigned mhz){return mhz>=GPU_MIN_MHZ&&mhz<=gpu_mode
 #ifndef NEO_GPU_TEST
 #include <fcntl.h>
 #include <unistd.h>
+#include <errno.h>
 #include <sys/ioctl.h>
 #include <sys/sysctl.h>
 static int gpu_backend_supported(void){
@@ -29,7 +30,10 @@ static int gpu_backend_supported(void){
 static int gpu_backend_read(unsigned*out){
  if(!gpu_backend_supported())return -1;
  int fd=open("/dev/mp1",O_RDONLY);if(fd<0)return -1;
- uint32_t values[27]={0};int rc=ioctl(fd,0x406cae01UL,values);close(fd);
+ uint32_t values[27]={0};int rc=ioctl(fd,0x406cae01UL,values);
+ if(rc&&errno==EINVAL)  /* pre-6.00 SMU metrics table is 26 words (ioctl size 0x68) */
+  {memset(values,0,sizeof values);rc=ioctl(fd,0x4068ae01UL,values);}
+ close(fd);
  if(rc||values[21]<400||values[21]>2380)return -1;
  *out=values[21];return 0;
 }
@@ -50,6 +54,12 @@ static void gpu_configure(int enable,unsigned mhz){
  gpu.target=gpu_target_valid(mhz)?mhz:GPU_DEFAULT_MHZ;
 }
 static int gpu_refresh(void){
+ /* DIAG-A (5.50 judder hunt): with the old MP1 driver a *successful* metrics
+  * fetch is a real A53 mailbox transaction; polling it every 2s while boost is
+  * OFF steals frame time in PS4 games (confirmed: 0.6.2's always-failing 27w
+  * poll never paid this and never juddered). So: probe once, then stay silent
+  * until the user enables boost. Remove after root-cause is nailed. */
+ if(!gpu.enabled && gpu.reading_valid) return 0;
  unsigned actual=0;gpu.reading_valid=!gpu_backend_read(&actual);
  if(gpu.reading_valid)gpu.actual=actual;
  return gpu.reading_valid?0:-1;
