@@ -1,12 +1,20 @@
 # Changelog
 
-## 0.9.0
+## 0.9.0-experimental
+
+This is a test version. It was tested on a console with firmware 13.20 only. For everyday use, stay on 0.8.0.
+
+Restart the console before you switch to it, and do not load an older NeoEnabler first. To report a result, open an
+issue with your firmware, your console model, whether the game started in Pro mode and with 8GB Mode, and the log from
+`http://<PS5 IP>:8765/logs`. Save the log before you turn the console off.
 
 - Pro mode and 8GB Mode now have data for 63 firmware versions, from 1.00 to 13.60, contributed by
   [drakmor](https://github.com/drakmor). Firmware versions that nobody has tested on a console yet are experimental.
 - NeoEnabler now checks more of the system before it changes anything, and changes nothing when something does not
   match what it expects.
-- Fixed the Pro mode setting used on firmware 13.00.
+- If the Pro mode data for a firmware version does not match the console, NeoEnabler now searches for the right place,
+  as 0.8.0 did (firmware 4.00 and later).
+- Corrected the Pro mode setting used on firmware 13.00. Nobody has confirmed it on a console yet.
 
 ## 0.8.0
 
