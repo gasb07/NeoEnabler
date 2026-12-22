@@ -8,13 +8,34 @@ Restart the console before you switch to it, and do not load an older NeoEnabler
 issue with your firmware, your console model, whether the game started in Pro mode and with 8GB Mode, and the log from
 `http://<PS5 IP>:8765/logs`. Save the log before you turn the console off.
 
-- Pro mode and 8GB Mode now have data for 63 firmware versions, from 1.00 to 13.60, contributed by
-  [drakmor](https://github.com/drakmor). Firmware versions that nobody has tested on a console yet are experimental.
-- NeoEnabler now checks more of the system before it changes anything, and changes nothing when something does not
-  match what it expects.
-- If the Pro mode data for a firmware version does not match the console, NeoEnabler now searches for the right place,
-  as 0.8.0 did (firmware 4.00 and later).
-- Corrected the Pro mode setting used on firmware 13.00. Nobody has confirmed it on a console yet.
+### Contributed by drakmor
+
+Most of this version is the work of [drakmor](https://github.com/drakmor), from
+[pull request #62](https://github.com/gasb07/NeoEnabler/pull/62):
+
+- **Pro mode on more firmware versions.** Added data for 63 firmware versions, from 1.00 to 13.60. Before, Pro mode
+  started at 4.00. Each version now has its own exact values, and NeoEnabler checks the code around the place it
+  changes before it changes anything.
+- **8GB Mode on more firmware versions.** Added data for the same 63 firmware versions. Before, 8GB Mode covered only
+  10.01, 12.02, 12.20, 12.70, 13.00, 13.20 and 13.60.
+- **8GB Mode memory check on firmware 9.00 and later.** The console can give a game one of two memory sizes there.
+  NeoEnabler now accepts both, and makes sure there is room for the larger one before the game starts.
+- **More safety checks.** NeoEnabler confirms that the system process is really paused before it changes it, checks
+  again that nothing changed in the meantime, and undoes the change if a step fails.
+- **GPU clock on firmware 8.60 and earlier.** These versions need a different request to read the GPU clock, and
+  NeoEnabler now uses it.
+- **Pro mode setting on firmware 13.00.** Corrected the value that NeoEnabler uses when it cannot find it by itself.
+
+Firmware versions that nobody has tested on a console yet are experimental.
+
+### Added on top of that work
+
+- Pro mode can be turned on right after a console restart, when the memory it uses still holds the original system data.
+- If the Pro mode data for a firmware version does not match the console, NeoEnabler searches for the right place, as
+  0.8.0 did (firmware 4.00 and later).
+- NeoEnabler still finds the Pro mode setting by itself when a game starts, as 0.8.0 did.
+- 8GB Mode keeps working when other payloads use the same area of the system, and Quit cleans up the part it used.
+- NeoEnabler recognizes and replaces what another NeoEnabler version left in memory for Pro mode.
 
 ## 0.8.0
 
