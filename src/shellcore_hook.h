@@ -42,6 +42,7 @@ static const struct { const char *pattern; size_t offset; } site_patterns[] = {
     {"48 8b 85 ? ? ? ? 48 8d 75 ? 4c 89 ef 4c 89 ? 48 8b 50 10 e8 ? ? ? ? 41 89 ?", 21},  /* 9.00 - 10.xx */
     {"49 8b 55 10 48 8b bd ? ? ? ? 48 8d 75 ? 4c 89 e1 e8 ? ? ? ? 41 89 c6", 18},         /* 11.00+ */
     {"49 8b 55 10 48 8b bd ? ? ? ? 48 8b 8d ? ? ? ? 48 8d 75 ? e8 ? ? ? ? 41 89 c6", 22}, /* 12.00+ */
+    {"49 8b 57 10 48 8b bd ? ? ? ? 4c 8d 73 10 48 8d 75 ? 4c 89 f1 e8 ? ? ? ? 41 89 c7", 22}, /* 14.40+ */
 };
 
 typedef struct {
@@ -60,8 +61,9 @@ static uint32_t attr_offset(unsigned fw) {
     return 0x214;
 }
 
-/* Firmwares covered by the ps-patch-system PS5 patterns (4.00+) and kernel offsets (up to 13.60). */
-static int fw_supported(unsigned fw) { return fw >= 0x400 && fw <= 0x1360; }
+/* Firmwares covered by the ps-patch-system PS5 patterns (4.00+): 14.40/14.42 uses the
+   14.40+ getAppInfoFromDB pattern and 0x214 ATTRIBUTE offset. */
+static int fw_supported(unsigned fw) { return fw >= 0x400 && fw <= 0x1442; }
 
 static pid_t find_proc(const char *comm) {
     int mib[4] = {CTL_KERN, KERN_PROC, KERN_PROC_PROC, 0}; size_t n = 0;

@@ -26,11 +26,12 @@ static int read_data(uint64_t a,void *p,size_t n){
  FIELD(profile,profile)
  #undef FIELD
  if(a==live.container){
-  assert(n==0x148);memset(p,0,n);
+  assert(n==0x158);memset(p,0,n);
   #define PUT(off,field) memcpy((char*)p+off,&live.field,sizeof live.field)
   memcpy((char*)p+8,&descriptor,8);
   PUT(0x38,field38);PUT(0x40,reserved);PUT(0x80,available);
-  PUT(0x118,category);PUT(0x11c,app_id);PUT(0x140,flags);
+  if(layout->fw>=0x14000000){PUT(0x128,category);PUT(0x12c,app_id);PUT(0x150,flags);}
+  else{PUT(0x118,category);PUT(0x11c,app_id);PUT(0x140,flags);}
   #undef PUT
   return 0;
  }
@@ -71,8 +72,8 @@ int main(void){
         mbd_find_layout(0x13000000)->references==0x2ee0110&&
         mbd_find_layout(0x13000000)->profile==0x2ee1400&&
         mbd_find_layout(0x13000000)->maximum==0x2ee1418);
- const uint32_t firmwares[]={0x12020000,0x12200000,0x13000000,0x13200000,0x13600000};
- const uint32_t extension_offsets[]={0x2e880b8,0x2e880b8,0x2ee00b8,0x2ee00b8,0x2ef40b8};
+ const uint32_t firmwares[]={0x12020000,0x12200000,0x13000000,0x13200000,0x13600000,0x14420000};
+ const uint32_t extension_offsets[]={0x2e880b8,0x2e880b8,0x2ee00b8,0x2ee00b8,0x2ef40b8,0x2f040b8};
  for(unsigned i=0;i<sizeof firmwares/sizeof firmwares[0];i++){
   reset(firmwares[i]);
   assert(layout->ext_global==extension_offsets[i]);

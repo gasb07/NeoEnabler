@@ -33,6 +33,17 @@ static const bm_profile bm_profiles[]={
   {0xe8,0x7a,0x3a,0x28,1},{0xff,0x25,0xc2,0xbd,0x70,0},0x18e8,0x198},
  {0x13600000,0x6d7af0,0x6d8941,0x195c3b0,0x2067460,0x42850,0x19626fc,0x1963000,0x1964000,
   {0xe8,0x6a,0x3a,0x28,1},{0xff,0x25,0xaa,0xb0,0x70,0},0x18e8,0x198},
+ /* 14.42: ALL offsets PROBED from live PS5 (2026-12-27, ps5debug-NG v1.3.4).
+  * function: prologue search confirmed at 0x6D60C0 (sub rsp,0x18E8).
+  * call: 0x6D6F11 — the mount syscall call within BeginAppMount2 (NOT ShadowMountPlus target1).
+  * import: 0x1980250, stub {ff,25,f2,fd,70,00} — PLT for libkernel_sys mount function.
+  * got: 0x2090048 resolves to libkernel_sys+0x42750 (stack 0x198, standard prologue confirmed).
+  * wrapper: 0x42750 (13.60 was 0x42850, delta -0x100).
+  * padding: 0x1986560 (ShadowMountPlus bridge_cave_offset, used by its bridge code).
+  * cave: 0x1987000-0x1988000, page read as all zero in the probe; bm_reserve() rechecks each slot.
+  * Validated at runtime by bm_valid(): prologue, call, import stub and GOT are all checked. */
+ {0x14420000,0x6d60c0,0x6d6f11,0x1980250,0x2090048,0x42750,0x1986560,0x1987000,0x1988000,
+  {0xe8,0x3a,0x93,0x2a,0x01},{0xff,0x25,0xf2,0xfd,0x70,0x00},0x18e8,0x198},
 };
 typedef struct {
  uint32_t enabled,active,gate,seq,response_seq,command,phase,category;
