@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 env:
-  # PS5 Payload SDK built from source at dfcd88c5 (14.42 CRT support; v0.50 release only covers up to 14.22)
+  # PS5 Payload SDK commit used for the build (first with 14.42 support, not in a release yet)
   SDK_COMMIT: dfcd88c5b30c6afd60a8ee771e46fef23e6a6aa0
   # Pin the SDK wrappers as well as the installed compiler and linker.
   LLVM_CONFIG: /usr/bin/llvm-config-19
@@ -27,7 +27,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y clang-19 lld-19 llvm-19-dev xxd unzip python3
 
-      - name: Install meson and ninja (SDK build)
+      - name: Install meson and ninja
         run: pip3 install --user meson ninja
 
       - name: Cache PS5 Payload SDK
@@ -37,7 +37,7 @@ jobs:
           path: ~/ps5-payload-sdk
           key: ps5-payload-sdk-${{ env.SDK_COMMIT }}
 
-      - name: Build PS5 Payload SDK from source (14.42 CRT support)
+      - name: Build PS5 Payload SDK
         if: steps.sdk-cache.outputs.cache-hit != 'true'
         run: |
           git clone https://github.com/ps5-payload-dev/sdk.git /tmp/ps5-sdk-src

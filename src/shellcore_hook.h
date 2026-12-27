@@ -61,8 +61,7 @@ static uint32_t attr_offset(unsigned fw) {
     return 0x214;
 }
 
-/* Firmwares covered by the ps-patch-system PS5 patterns (4.00+): 14.40/14.42 uses the
-   14.40+ getAppInfoFromDB pattern and 0x214 ATTRIBUTE offset. */
+/* Firmwares covered by the ps-patch-system PS5 patterns (4.00+) and kernel offsets (up to 14.42). */
 static int fw_supported(unsigned fw) { return fw >= 0x400 && fw <= 0x1442; }
 
 static pid_t find_proc(const char *comm) {

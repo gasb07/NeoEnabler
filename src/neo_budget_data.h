@@ -40,9 +40,6 @@ static const mbd_layout mbd_layouts[]={
  {0x13000000, 0x2ee00b8, 0x2ed9fe0, 0x2ed9fb8, 0x2ee0110, 0x2ee1400, 0x2ee1418},
  {0x13200000, 0x2ee00b8, 0x2ed9fe0, 0x2ed9fb8, 0x2ee0110, 0x2ee1400, 0x2ee1418},
  {0x13600000, 0x2ef40b8, 0x2eedfe0, 0x2eedfb8, 0x2ef4110, 0x2ef5400, 0x2ef5418},
- /* 14.42: probed live on hardware (active PS4 game + idle, 2026-12-27).
-  * container_ptr shifted +0x20 to 0x2efe000, backing_base is at 0x2efe008,
-  * and inside the container struct category/app_id/flags shifted +0x10 to 0x128/0x12c/0x150. */
  {0x14420000, 0x2f040b8, 0x2efe000, 0x2efe008, 0x2f04110, 0x2f05400, 0x2f05418},
 };
 #define MBD_LAYOUT_COUNT (sizeof mbd_layouts/sizeof mbd_layouts[0])
@@ -80,6 +77,7 @@ static inline int mbd_read_snapshot(const mbd_layout *L, mbd_snapshot *out){
  memcpy(&out->field38,bytes+0x38,8);
  memcpy(&out->reserved,bytes+0x40,8);
  memcpy(&out->available,bytes+0x80,8);
+ /* 14.xx moved these three fields by +0x10. */
  size_t cat_off=L->fw>=0x14000000?0x128:0x118;
  size_t app_off=L->fw>=0x14000000?0x12c:0x11c;
  size_t flg_off=L->fw>=0x14000000?0x150:0x140;
