@@ -75,6 +75,7 @@ Pro mode is supported from 4.00 to 13.60, and the no-HV 8 GiB budget has profile
 | Firmware | Game | Entry | Result | Reports |
 | --- | --- | --- | --- | --- |
 | 13.60 | Bloodborne (version not supplied) | Native 4K, 8 GiB | Reported: gameplay reached, 8 GiB enabled in panel | 1 |
+| 9.60 | NieR Replicant ver.1.22474487139... (01.00, CUSA18742) | 1440p, Native 4K, 120 FPS, Disable Dynamic Resolution, Draw Distance & LOD | Reported: Native 4K verified via 3840x2160 capture on stock memory; 1440p + 120 FPS (120 Hz output) + Disable Dynamic Resolution + LOD tested in gameplay with normal game speed and no glitches; 1620p and 1800p untested | 1 |
 
 Reported through the maintainer on 2026-10-20. Raw status/logs, a full backing test and restoration after closing
 were not supplied for this community test. The earlier idle "not supported" label did not prevent the successful launch.

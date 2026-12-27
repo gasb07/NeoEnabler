@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Patch>
+  <TitleID>
+    <ID>CUSA18742</ID>
+  </TitleID>
+  <Metadata Title="NieR Replicant ver.1.22474487139..." Name="1440p (PS4 Pro mode)" NeoRequires="pro" Note="2560x1440 output and render in PS4 Pro mode (stock Pro max is 1080p). Enable only one resolution entry." Author="hanabiratachi" PatchVer="1.0" AppVer="01.00" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="bytes" Address="0x401f60" Value="48b8000a0000a0050000" />
+      <Line Type="bytes" Address="0x1490b40" Value="000a0000a0050000000a0000a0050000" />
+    </PatchList>
+  </Metadata>
+  <Metadata Title="NieR Replicant ver.1.22474487139..." Name="1620p (PS4 Pro mode)" NeoRequires="pro" Note="2880x1620 output and render in PS4 Pro mode (stock Pro max is 1080p). Enable only one resolution entry." Author="hanabiratachi" PatchVer="1.0" AppVer="01.00" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="bytes" Address="0x401f60" Value="48b8400b000054060000" />
+      <Line Type="bytes" Address="0x1490b40" Value="400b000054060000400b000054060000" />
+    </PatchList>
+  </Metadata>
+  <Metadata Title="NieR Replicant ver.1.22474487139..." Name="1800p (PS4 Pro mode)" NeoRequires="pro" Note="3200x1800 output and render in PS4 Pro mode (stock Pro max is 1080p). Enable only one resolution entry." Author="hanabiratachi" PatchVer="1.0" AppVer="01.00" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="bytes" Address="0x401f60" Value="48b8800c000008070000" />
+      <Line Type="bytes" Address="0x1490b40" Value="800c000008070000800c000008070000" />
+    </PatchList>
+  </Metadata>
+  <Metadata Title="NieR Replicant ver.1.22474487139..." Name="Native 4K (PS4 Pro mode)" NeoRequires="pro" Note="3840x2160 output and render in PS4 Pro mode (stock Pro max is 1080p). Enable only one resolution entry." Author="hanabiratachi" PatchVer="1.0" AppVer="01.00" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="bytes" Address="0x401f60" Value="48b8000f000070080000" />
+      <Line Type="bytes" Address="0x1490b40" Value="000f000070080000000f000070080000" />
+    </PatchList>
+  </Metadata>
+  <Metadata Title="NieR Replicant ver.1.22474487139..." Name="120 FPS" NeoRequires="120hz" Note="Runs the game above 60 fps, up to 120 fps depending on the scene and resolution, by lowering the 1/60s delta-time floor to 1/1000s. The manager turns on the 120 Hz video output when you enable it, and your TV or monitor must accept 120 Hz. Works alone or with any resolution entry." Author="hanabiratachi" PatchVer="1.0" AppVer="01.00" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="bytes" Address="0x1490c10" Value="6f12833a" />
+    </PatchList>
+  </Metadata>
+  <Metadata Title="NieR Replicant ver.1.22474487139..." Name="Disable Dynamic Resolution" Note="Locks render scale to 1.0x (disables Dynamic Resolution Scaling). Works alone or with any resolution entry." Author="hanabiratachi" PatchVer="1.0" AppVer="01.00" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="bytes" Address="0x11b0e7e" Value="e9340d000090" />
+    </PatchList>
+  </Metadata>
+  <Metadata Title="NieR Replicant ver.1.22474487139..." Name="Draw Distance &amp; LOD 2x (PC High)" Note="Doubles grass/prop culling and mesh LOD switch distances (lodScale = 0.5, matching PC High). Enable only one LOD entry." Author="hanabiratachi" PatchVer="1.0" AppVer="01.00" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="bytes" Address="0x115d8f0" Value="b80000003fc5f96ec0c3" />
+    </PatchList>
+  </Metadata>
+  <Metadata Title="NieR Replicant ver.1.22474487139..." Name="Draw Distance &amp; LOD 4x" Note="Quadruples grass/prop culling and mesh LOD switch distances (lodScale = 0.25) to greatly reduce pop-in. Enable only one LOD entry." Author="hanabiratachi" PatchVer="1.0" AppVer="01.00" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="bytes" Address="0x115d8f0" Value="b80000803ec5f96ec0c3" />
+    </PatchList>
+  </Metadata>
+  <Metadata Title="NieR Replicant ver.1.22474487139..." Name="Draw Distance 8x + Force LOD 0" Note="8x culling distance (lodScale = 0.125) and forces highest-detail LOD 0 on all meshes (disables LOD reduction). Heavier GPU load; enable only one LOD entry." Author="hanabiratachi" PatchVer="1.0" AppVer="01.00" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="bytes" Address="0x115d8f0" Value="b80000003ec5f96ec0c3" />
+      <Line Type="bytes" Address="0x115d8e0" Value="31c0c3" />
+    </PatchList>
+  </Metadata>
+</Patch>
