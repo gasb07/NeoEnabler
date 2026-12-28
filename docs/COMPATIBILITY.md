@@ -45,7 +45,7 @@ All entries below are validated by the maintainer on firmware 13.20. Notes and f
 | Mad Max (01.06) | 1440p, 1800p, Native 4K | Native 4K validated; 1440p and 1800p reach gameplay |
 | Mafia: Definitive Edition (01.04) | 1620p, 1800p, Native 4K, 60 FPS | 1620p, 1800p, Native 4K and 60 FPS with Native 4K validated in gameplay |
 | inFAMOUS Second Son (01.07) | 4K checkerboard | Validated |
-| NieR:Automata (01.06) | 1440p, 1620p, 1800p | Validated |
+| NieR:Automata (01.07, 01.06) | 1440p, 1620p, 1800p | 01.06 validated; 01.07 (CUSA04551): 1440p reaches gameplay, 1620p and 1800p not tested yet |
 | Watch Dogs (01.05) | 1440p, 1620p, 1800p, Native 4K, 60 FPS (triple buffering) | Validated |
 | Watch Dogs 2 (01.18) | 1440p, 1620p, 1800p, Native 4K, 60 FPS, 120 FPS | Validated, 120 FPS with the 120 Hz video output |
 | Thief (01.02) | 1440p, 1620p, 1800p, Native 4K, 60 FPS | 60 FPS validated; resolutions not tested yet |
@@ -76,6 +76,7 @@ Pro mode is supported from 4.00 to 13.60, and the no-HV 8 GiB budget has profile
 | Firmware | Game | Entry | Result | Reports |
 | --- | --- | --- | --- | --- |
 | 13.60 | Bloodborne (version not supplied) | Native 4K, 8 GiB | Reported: gameplay reached, 8 GiB enabled in panel | 1 |
+| 9.60 | NieR Replicant ver.1.22474487139... (01.00, CUSA18742) | 1440p, Native 4K, 120 FPS, Disable Dynamic Resolution, Draw Distance & LOD | Reported: Native 4K verified via 3840x2160 capture on stock memory; 1440p + 120 FPS (120 Hz output) + Disable Dynamic Resolution + LOD tested in gameplay with normal game speed and no glitches; 1620p and 1800p untested | 1 |
 
 Reported through the maintainer on 2026-10-20. Raw status/logs, a full backing test and restoration after closing
 were not supplied for this community test. The earlier idle "not supported" label did not prevent the successful launch.

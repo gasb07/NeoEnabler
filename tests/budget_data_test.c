@@ -26,11 +26,12 @@ static int read_data(uint64_t a,void *p,size_t n){
  FIELD(profile,profile)
  #undef FIELD
  if(a==live.container){
-  assert(n==0x148);memset(p,0,n);
+  assert(n==0x158);memset(p,0,n);
   #define PUT(off,field) memcpy((char*)p+off,&live.field,sizeof live.field)
   memcpy((char*)p+8,&descriptor,8);
   PUT(0x38,field38);PUT(0x40,reserved);PUT(0x80,available);
-  PUT(0x118,category);PUT(0x11c,app_id);PUT(0x140,flags);
+  if(layout->fw>=0x14000000){PUT(0x128,category);PUT(0x12c,app_id);PUT(0x150,flags);}
+  else{PUT(0x118,category);PUT(0x11c,app_id);PUT(0x140,flags);}
   #undef PUT
   return 0;
  }
@@ -62,10 +63,20 @@ int main(void){
         mbd_find_layout(0x10010000)->container_ptr==0x2d55fe0&&
         mbd_find_layout(0x10010000)->backing_base==0x2d55fb8);
  assert(!mbd_find_layout(0x13500000));
- const uint32_t firmwares[]={0x13200000,0x13600000};
- for(unsigned i=0;i<2;i++){
+ /* 13.00: backing_base 0x2ed9fb8 captured on console with the firmware-invariant
+  * DATA deltas (evidence/fw1300-data.json, "layout"); identical to the 13.20 row. */
+ assert(mbd_find_layout(0x13000000)&&
+        mbd_find_layout(0x13000000)->ext_global==0x2ee00b8&&
+        mbd_find_layout(0x13000000)->container_ptr==0x2ed9fe0&&
+        mbd_find_layout(0x13000000)->backing_base==0x2ed9fb8&&
+        mbd_find_layout(0x13000000)->references==0x2ee0110&&
+        mbd_find_layout(0x13000000)->profile==0x2ee1400&&
+        mbd_find_layout(0x13000000)->maximum==0x2ee1418);
+ const uint32_t firmwares[]={0x12020000,0x12200000,0x13000000,0x13200000,0x13600000,0x14420000};
+ const uint32_t extension_offsets[]={0x2e880b8,0x2e880b8,0x2ee00b8,0x2ee00b8,0x2ef40b8,0x2f040b8};
+ for(unsigned i=0;i<sizeof firmwares/sizeof firmwares[0];i++){
   reset(firmwares[i]);
-  assert(layout->ext_global==(i?0x2ef40b8:0x2ee00b8));
+  assert(layout->ext_global==extension_offsets[i]);
   mbd_snapshot s;mbd_transaction tx={0};
   assert(!mbd_read_snapshot(layout,&s)&&mbd_eligible(&s));
   assert(mbd_state(layout)==MBD_STOCK);
@@ -103,5 +114,5 @@ int main(void){
   reset(firmwares[i]);memset(&tx,0,sizeof tx);assert(!mbd_read_snapshot(layout,&s));
   fail_read=1;assert(mbd_apply(layout,&tx,&s)==MBD_TX_REFUSED&&!writes);
  }
- puts("DATA transaction: both firmware layouts, guards, races and rollback passed");
+ puts("DATA transaction: firmware layouts, guards, races and rollback passed");
 }
