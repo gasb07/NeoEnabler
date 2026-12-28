@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.9.0-experimental.2
+
+This is a test version. For everyday use, stay on 0.8.1. It includes everything from 0.8.1 and from 0.9.0-experimental,
+which is mostly the work of [drakmor](https://github.com/drakmor), from
+[pull request #62](https://github.com/gasb07/NeoEnabler/pull/62).
+
+Restart the console before you switch to it, and do not load an older NeoEnabler first. To report a result, open an
+issue with your firmware, your console model, whether the game started in Pro mode and with 8GB Mode, and the log from
+`http://<PS5 IP>:8765/logs`. Save the log before you turn the console off.
+
+### Fixed
+
+- **8GB Mode when NeoEnabler loads first.** If NeoEnabler started before ps-patch-system had finished loading, 8GB Mode
+  stayed unavailable until NeoEnabler was sent again. NeoEnabler now waits and turns 8GB Mode on by itself.
+- In that situation, game patches that need 8GB Mode and "Keep 8GB Mode on" are no longer turned off.
+- Resident Evil 6 (CUSA03840) has its own patches, because the ones for the other versions did not work on it.
+
+### Added since 0.9.0-experimental
+
+- Pro mode and 8GB Mode on firmware 14.42, from 0.8.1, contributed by [kildahldev](https://github.com/kildahldev). It
+  worked on a console with 0.8.1, but has not been tested with this version yet.
+- NieR Replicant patches (CUSA18742), from 0.8.1, contributed by [hanabiratachi](https://github.com/hanabiratachi)
+
 ## 0.9.0-experimental
 
 This is a test version. It was tested on a console with firmware 13.20 only. For everyday use, stay on 0.8.0.
@@ -36,6 +59,12 @@ Firmware versions that nobody has tested on a console yet are experimental.
 - NeoEnabler still finds the Pro mode setting by itself when a game starts, as 0.8.0 did.
 - 8GB Mode keeps working when other payloads use the same area of the system, and Quit cleans up the part it used.
 - NeoEnabler recognizes and replaces what another NeoEnabler version left in memory for Pro mode.
+
+## 0.8.1
+
+- Pro mode and 8GB Mode on firmware 14.42 contributed by [kildahldev](https://github.com/kildahldev). It needs a
+  [version of ps-patch-system that supports 14.42](https://github.com/TheaCriminal/ps-patch-system/releases/tag/14.42v2).
+- NieR Replicant patches (CUSA18742) contributed by [hanabiratachi](https://github.com/hanabiratachi)
 
 ## 0.8.0
 
