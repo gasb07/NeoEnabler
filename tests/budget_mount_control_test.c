@@ -113,6 +113,20 @@ int main(void){
  reset();bm.attached=0;strcpy(bm.failure,"BeginAppMount2 call differs at +0x1");
  mb_snapshot detail;assert(memory_check(&detail)==-1);
  assert(strstr(detail.detail,"BeginAppMount2 call differs"));
+ /* Started before ps-patch-system: wait for the Pro hook, then install once. */
+ reset();bm.attached=0;memory_wait_begin(1);assert(memory_waiting);
+ for(int i=0;i<50;i++)assert(!memory_wait_step(0,1)&&memory_waiting);
+ assert(!memory_wait_step(0,0)&&memory_wait_step(1,0)==1&&!memory_waiting&&!memory_wait_step(1,0));
+ /* ps-patch-system loaded but the Pro hook never became live: give up after consecutive steps only. */
+ memory_wait_begin(1);for(int i=1;i<MEMORY_WAIT_STEPS;i++)assert(!memory_wait_step(0,0));
+ assert(!memory_wait_step(0,1));for(int i=1;i<MEMORY_WAIT_STEPS;i++)assert(!memory_wait_step(0,0));
+ assert(memory_wait_step(0,0)==-1&&!memory_waiting&&!memory_wait_step(1,0));
+ /* No wait: installed, other failure, fatal, blocked, or a firmware without this backend. */
+ reset();memory_wait_begin(1);assert(!memory_waiting);
+ reset();bm.attached=0;memory_wait_begin(0);assert(!memory_waiting);
+ reset();bm.attached=0;bm.fatal=1;memory_wait_begin(1);assert(!memory_waiting);
+ reset();bm.attached=0;memory_data_blocked=1;memory_wait_begin(1);assert(!memory_waiting);
+ reset();bm.attached=0;memory_data_mode=0;memory_wait_begin(1);assert(!memory_waiting);
  reset();memory_data=NULL;memory_data_mode=0;
  assert(!memory_check(&detail)&&!memory_poll()&&memory_request(1)==1&&!memory_shutdown());
  memory_data_tick();assert(!mutations&&!remove_calls&&!event_count);

@@ -101,6 +101,8 @@ int main(void){
   reset(fw);at(LIB_BASE+WRAPPER_OFFSET,20)[16]^=0x10;assert(bm_install(fw,1)==-4&&!writes);
   reset(fw);permission=5;assert(bm_install(fw,1)==-4&&!writes);
   assert(strstr(bm.failure,"protection 5")&&bm.check_address==(call_address&~0x3fffULL));
+  /* ps-patch-system makes the pages writable later: the same process can install then. */
+  assert(!bm.fatal&&!stop_count);permission=7;assert(!bm_install(fw,1)&&bm.attached&&!bm.failure[0]&&stop_count==1&&state==2);
   /* Other code before our reserved pool must not block installation or be
    * overwritten. Reproduce the observed 13.60 prefix, and a dense prefix. */
   reset(fw);size_t prefix_size=p->cave-p->padding;

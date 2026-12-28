@@ -1556,7 +1556,7 @@ static uint64_t tsc_rate(void) {
 /* A patch that needs 8 GiB cannot work while 8 GiB is not available (no hypervisor exploit, or an unsupported
    firmware): turns off the enabled ones, of one game or of every game, and returns how many. */
 static int patches_drop_8gib(const char *only_tid) {
-    if (memory_available()) return 0;
+    if (memory_waiting || memory_available()) return 0;
     int dropped = games_drop_8gib(only_tid, memory_message);
     if (dropped) {
         char note[200];
@@ -1591,7 +1591,7 @@ static void settings_watch(void) {
 /* "Keep 8GB Mode on" is a request for the budget. Without 8 GiB (no hypervisor exploit, or an unsupported firmware) there
    is nothing to request: it is cleared and saved, so it does not stay on and come back at the next unlock. */
 static void drop_8gib_request(void) {
-    if (!force_8gib || memory_available()) return;
+    if (!force_8gib || memory_waiting || memory_available()) return;
     force_8gib = 0;
     int saved = !settings_save();
     log_line("Keep 8GB Mode on: cleared, 8GB Mode needs a supported firmware profile and the memory launch hook%s",
@@ -1864,6 +1864,34 @@ static void set_process_name(const char *name) {
     log_line("process name: %s not found in struct proc", cur);
 }
 
+/* Installs the 8GB Mode launch hook and records its slot for the next run. */
+static void memory_start(void) {
+    memory_init(fw_raw_version(), tsc_hz * 3);
+    record_run();
+    if (bm.attached && !memory_data_blocked && bm_field(MS_ENABLED, 1)) {
+        memory_data_blocked = 1;
+        log_line("No-HV mount hook enable failed; reboot required");
+    }
+}
+
+static int patch_system_missing(void) { shell_t s; return hook_state(&s) == HOOK_NO_PATCH_SYSTEM; }
+
+/* 8GB Mode after a start without ps-patch-system: installed once the Pro hook is live. Until then the 8 GiB patches and
+   "Keep 8GB Mode on" are kept; they are turned off only if the installation fails. */
+static void memory_retry(void) {
+    if (!memory_waiting) return;
+    int step = memory_wait_step(live_ok, !live_ok && patch_system_missing());
+    if (!step) return;
+    if (step > 0) {
+        memory_start();
+        log_line("8GB Mode: tried again after ps-patch-system loaded: %s", memory_message);
+    }
+    drop_8gib_request();
+    if (force_8gib) memory_request(1);
+    patches_drop_8gib(NULL);
+    if (!bm.attached) log_state();   /* a successful installation is reported by the main loop */
+}
+
 int main(void) {
     signal(SIGPIPE, SIG_IGN);
     setvbuf(stdout, NULL, _IONBF, 0);
@@ -1888,14 +1916,11 @@ int main(void) {
     log_line("launch: questions %s (TSC %llu Hz, wait %d s)", live_ok ? "enabled" : "unavailable, hook not installed",
              (unsigned long long)tsc_hz, LAUNCH_WAIT_S);
     bm_reuse_allowed = previous_run_gone();
-    memory_init(fw_raw_version(), tsc_hz * 3);
-    record_run();
     memory_wants8 = memory_launch_wants;
     memory_refused8 = memory_launch_refused;
-    if (bm.attached && !memory_data_blocked && bm_field(MS_ENABLED, 1)) {
-        memory_data_blocked = 1;
-        log_line("No-HV mount hook enable failed; reboot required");
-    }
+    int missing = !live_ok && patch_system_missing();   /* read before the attempt: it can load in between */
+    memory_start();
+    memory_wait_begin(missing);
     drop_8gib_request();
     if (force_8gib) memory_request(1);
     int memory_previous_result=memory_poll();
@@ -1945,6 +1970,7 @@ int main(void) {
         if(now<last_memory_poll||now-last_memory_poll>=2){
             launch_attach(-1);
             hook_retry();
+            if (!quit_pending) memory_retry();
             launch_tick();
             settings_watch();
             gpu_tick();

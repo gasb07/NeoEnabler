@@ -50,6 +50,23 @@ static int memory_init(uint32_t fw,uint64_t cycles){
  if(bm.fatal)memory_data_blocked=1;
  return rc;
 }
+/* The launch hook needs ShellCore pages that ps-patch-system makes writable. When NeoEnabler starts first, the
+ * installation waits: memory_wait_begin() is called after a failed start, with whether ps-patch-system was missing. */
+#define MEMORY_WAIT_STEPS 5
+static int memory_waiting,memory_wait_steps;
+static void memory_wait_begin(int patch_system_missing){
+ memory_waiting=memory_data_mode&&patch_system_missing&&!bm.attached&&!bm.fatal&&!memory_data_blocked;
+ memory_wait_steps=0;
+}
+/* Every 2 s. 1: the Pro hook is live, install now. -1: ps-patch-system is loaded but the Pro hook did not become live,
+ * stop waiting. 0: nothing to do. */
+static int memory_wait_step(int hook_live,int patch_system_missing){
+ if(!memory_waiting)return 0;
+ if(hook_live){memory_waiting=0;return 1;}
+ if(patch_system_missing){memory_wait_steps=0;return 0;}
+ if(++memory_wait_steps<MEMORY_WAIT_STEPS)return 0;
+ memory_waiting=0;return -1;
+}
 static int memory_data_restore(void){
  int rc=mbd_restore(memory_data,&memory_transaction);
  if(rc){memory_data_blocked=1;snprintf(memory_message,sizeof memory_message,"DATA rollback failed; do not launch games; reboot required");return 6;}
