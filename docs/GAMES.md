@@ -42,7 +42,7 @@ and enable the patches: [Game patches](../README.md#game-patches).
 | Rayman Legends (01.01) | 1440p, 1620p, 1800p, native 4K | Stock memory (no 8GB Mode). |
 | Red Dead Redemption 2 (01.32) | 4k, 60 FPS, 120 FPS, Skip Intro | Stock Game is 1920x2160 checkerboard with 30 FPS. 120 FPS achieved by removing 10 ms sleep timers in game code. |
 | Resident Evil 5 (01.01) | 1440p, 4K, 120 FPS | |
-| Resident Evil 6 (01.01) | 1440p, 4K | Small Capcom logo in 4K. |
+| Resident Evil 6 (01.01) | 1440p, 4K | Small Capcom logo in 4K. CUSA03840 has its own patch file. |
 | Senran Kagura Estival Versus (01.21) | 1440p and Native 4K resolution patches | The game has broken graphics unpatched on PS5 that were never fixed. This patch fixes that in addition to adding resolution patches |
 | Senran Kagura Peach Beach Splash (01.04) | 1440p and Native 4K resolution patches | The game has broken graphics unpatched on PS5 that were never fixed. This patch fixes that in addition to adding resolution patches |
 | Shadow of the Colossus (01.01) | 1620p, 1800p, native 4K | Native PS4 Pro game, quality mode. All entries use stock memory (no 8GB Mode). The community 60 FPS, Debug Menu and Skip Splash entries by illusion are kept. **Tested on firmware 13.20 only.** |
