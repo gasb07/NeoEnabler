@@ -35,13 +35,14 @@ and enable the patches: [Game patches](../README.md#game-patches).
 | Middle-earth: Shadow of Mordor - Game of the Year Edition (01.05) | 1440p, 1620p, 1800p, Native 4K | PS4 Pro game. Select the quality mode in the game options. Stock memory (no 8GB Mode). |
 | Need for Speed Rivals (01.04, 01.03) | 1440p, 4K | If your existing patch file for the game has "Resolution Patch", keep it off. |
 | NieR:Automata (01.07, 01.06) | 1440p, 1620p, 1800p | The game already runs in PS4 Pro mode at 1080p. |
+| NieR Replicant ver.1.22474487139... (01.00, CUSA18742) | 1440p, 1620p, 1800p, Native 4K, 120 FPS, Disable Dynamic Resolution, Draw Distance & LOD (2x, 4x, 8x + Force LOD 0) | Native PS4 Pro game (stock Pro runs dynamic up to 1080p at 60 fps). Stock memory (no 8GB Mode), including Native 4K. 120 FPS needs a TV or monitor that accepts 120 Hz; the manager turns the 120 Hz video output on. Disable Dynamic Resolution and one Draw Distance & LOD entry can be combined with any resolution. Tested on CUSA18742 (01.00) on firmware 9.60. |
 | The Order: 1886 (01.02) | 4K, 4K up to 60 fps | Small sparkles may appear on edges while moving. Native 4K 60fps uses triple buffering: no tearing, slight stutter. |
 | Prey (01.12) | 1620p, 1800p, native 4K, 60 FPS, Skip intro videos | **Requires NeoEnabler 0.5.0 or newer.** The game already runs in PS4 Pro mode at 1440p with dynamic resolution; these entries render at a fixed full resolution. 60 FPS works alone or with any resolution entry. |
 | Ratchet & Clank (01.09) | 1728p, 1872p, native 4K | Native PS4 Pro game. The game only allows these steps, so 1728p and 1872p replace 1620p and 1800p. **Tested on firmware 13.20 only.** |
 | Rayman Legends (01.01) | 1440p, 1620p, 1800p, native 4K | Stock memory (no 8GB Mode). |
 | Red Dead Redemption 2 (01.32) | 4k, 60 FPS, 120 FPS, Skip Intro | Stock Game is 1920x2160 checkerboard with 30 FPS. 120 FPS achieved by removing 10 ms sleep timers in game code. |
 | Resident Evil 5 (01.01) | 1440p, 4K, 120 FPS | |
-| Resident Evil 6 (01.01) | 1440p, 4K | Small Capcom logo in 4K. |
+| Resident Evil 6 (01.01) | 1440p, 4K | Small Capcom logo in 4K. CUSA03840 has its own patch file. |
 | Senran Kagura Estival Versus (01.21) | 1440p and Native 4K resolution patches | The game has broken graphics unpatched on PS5 that were never fixed. This patch fixes that in addition to adding resolution patches |
 | Senran Kagura Peach Beach Splash (01.04) | 1440p and Native 4K resolution patches | The game has broken graphics unpatched on PS5 that were never fixed. This patch fixes that in addition to adding resolution patches |
 | Shadow of the Colossus (01.01) | 1620p, 1800p, native 4K | Native PS4 Pro game, quality mode. All entries use stock memory (no 8GB Mode). The community 60 FPS, Debug Menu and Skip Splash entries by illusion are kept. **Tested on firmware 13.20 only.** |

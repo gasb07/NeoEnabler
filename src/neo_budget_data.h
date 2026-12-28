@@ -20,6 +20,7 @@
 enum {MBD_UNKNOWN=-1, MBD_STOCK=0, MBD_8GIB=1, MBD_STEP=2};
 
 #define MBD_DELTA        0xC0000000ULL
+#define MBD_DEFAULT_EXTRA 0x1c000000ULL /* value read on 13.20; gives the budget confirmed on 14.42 */
 
 typedef struct {
  uint32_t fw;
@@ -29,7 +30,7 @@ typedef struct {
  uint32_t container_id; /* active physical container ID, not a reference count */
  uint32_t profile;
  uint32_t maximum; /* selected global or read-only table entry for profile 1 */
- uint16_t budget_off,reserved_off,available_off,category_off,flags_off,extra_off;
+ uint16_t budget_off,reserved_off,available_off,category_off,flags_off,extra_off; /* extra_off 0: MBD_DEFAULT_EXTRA */
 } mbd_layout;
 
 static const mbd_layout mbd_layouts[]={
@@ -96,6 +97,8 @@ static const mbd_layout mbd_layouts[]={
  {0x13400000, 0x2ee40b8, 0x2eddfe0, 0x2eddfb8, 0x2ee4110, 0x2ee5400, 0x2ee5418, 0x38, 0x40, 0x80, 0x118, 0x140, 0xb0},
  {0x13420000, 0x2ee40b8, 0x2eddfe0, 0x2eddfb8, 0x2ee4110, 0x2ee5400, 0x2ee5418, 0x38, 0x40, 0x80, 0x118, 0x140, 0xb0},
  {0x13600000, 0x2ef40b8, 0x2eedfe0, 0x2eedfb8, 0x2ef4110, 0x2ef5400, 0x2ef5418, 0x38, 0x40, 0x80, 0x118, 0x140, 0xb0},
+ /* From pull request #74: category and flags moved by 0x10, position of the extra field unknown. */
+ {0x14420000, 0x2f040b8, 0x2efe000, 0x2efe008, 0x2f04110, 0x2f05400, 0x2f05418, 0x38, 0x40, 0x80, 0x128, 0x150, 0},
 };
 #define MBD_LAYOUT_COUNT (sizeof mbd_layouts/sizeof mbd_layouts[0])
 
@@ -125,7 +128,7 @@ static inline int mbd_read_snapshot(const mbd_layout *L, mbd_snapshot *out){
     MBD_KREAD(dbase+L->container_ptr,&out->container,8))return -1;
  if(!out->container)return 0;
  if(!mbd_heap_pointer(out->container))return -1;
- unsigned char bytes[0x148];
+ unsigned char bytes[0x158];
  if(L->flags_off>=sizeof(bytes)||MBD_KREAD(out->container,bytes,L->flags_off+1))return -1;
  uint64_t descriptor,after;
  memcpy(&descriptor,bytes+8,8);
@@ -135,7 +138,8 @@ static inline int mbd_read_snapshot(const mbd_layout *L, mbd_snapshot *out){
  memcpy(&out->category,bytes+L->category_off,4);
  memcpy(&out->app_id,bytes+L->category_off+4,4);
  memcpy(&out->flags,bytes+L->flags_off,1);
- memcpy(&out->extra,bytes+L->extra_off,8);
+ if(L->extra_off)memcpy(&out->extra,bytes+L->extra_off,8);
+ else out->extra=MBD_DEFAULT_EXTRA;
  if(MBD_KREAD(dbase+L->backing_base,&out->backing_base,8))return -1;
  if(!mbd_heap_pointer(descriptor)||
     MBD_KREAD(descriptor+0x58,&out->mode,1)||

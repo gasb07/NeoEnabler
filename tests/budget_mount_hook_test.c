@@ -72,7 +72,7 @@ static void reset(uint32_t fw){
 }
 static void field(unsigned off,uint32_t value){assert(!bm_field(off,value));}
 int main(void){
- assert(sizeof bm_profiles/sizeof bm_profiles[0]==63);
+ assert(sizeof bm_profiles/sizeof bm_profiles[0]==64);
  for(unsigned i=0;i<sizeof bm_profiles/sizeof bm_profiles[0];i++){
   uint32_t fw=bm_profiles[i].fw;const bm_profile*p=&bm_profiles[i];
   reset(fw);assert(!bm_install(fw,123456));assert(bm.attached&&!bm.fatal&&state==2&&stop_count==1&&continue_count==1);assert(!memcmp(at(call_address,5),bm.redirect,5));

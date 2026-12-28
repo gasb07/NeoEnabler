@@ -51,13 +51,13 @@ static void reset(uint32_t fw){
  memset(&live,0,sizeof live);live.container=0xffff800000001000ULL;
  live.app_id=1;live.category=0xf000;live.mode=2;live.container_id=live.profile=1;
  live.backing_base=0x100000000ULL;
- live.extra=fw==0x13200000?0x1c000000ULL:layout->extra_off==0xb0?0x3c000000ULL:0xb400000ULL;
+ live.extra=fw==0x13200000?0x1c000000ULL:!layout->extra_off?MBD_DEFAULT_EXTRA:layout->extra_off==0xb0?0x3c000000ULL:0xb400000ULL;
  live.available=live.backing_base+mbd_expected_budget(layout,&live);
  writes=fail_write=fail_restore=foreign_write=fail_read=0;
 }
 int main(void){
  assert(!mbd_find_layout(0x13500000));
- assert(MBD_LAYOUT_COUNT==63);
+ assert(MBD_LAYOUT_COUNT==64);
  assert(mbd_find_layout(0x10010000)->ext_global==0x2d5c0b8);
  assert(mbd_find_layout(0x10010000)->container_ptr==0x2d55fe0);
  assert(mbd_find_layout(0x09050000)->ext_global==0x2d950b8);
@@ -75,7 +75,7 @@ int main(void){
    assert(!mbd_read_snapshot(layout,&s));
   }
   assert(!mbd_constructor_budget_valid(layout,&s,mbd_expected_budget(layout,&s)+0x40000000ULL));
-  if(firmware==0x13200000)assert(mbd_expected_budget(layout,&s)==0x24c000000ULL);
+  if(firmware==0x13200000||firmware==0x14420000)assert(mbd_expected_budget(layout,&s)==0x24c000000ULL);
   assert(mbd_state(layout)==MBD_STOCK);
   assert(mbd_apply(layout,&tx,&s)==MBD_TX_OK&&writes==1&&tx.owned);
   assert(live.extension==MBD_DELTA&&mbd_state(layout)==MBD_8GIB);
@@ -84,6 +84,7 @@ int main(void){
   assert(!mbd_restore(layout,&tx)&&writes==2);
   /* Every lifecycle guard must refuse before any write. */
   for(int guard=0;guard<17;guard++){
+   if(!layout->extra_off&&(guard==14||guard==15))continue; /* the extra field is not read */
    reset(firmware);
    switch(guard){
     case 0:live.flags=0x40;break;case 1:live.mode=1;break;

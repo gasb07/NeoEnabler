@@ -74,10 +74,11 @@ static void move_call(const pro_profile *p){
  int32_t displacement=(int32_t)(frame+0x100-site-5);memcpy(at(site+1,4),&displacement,4);search_pid=-1;
 }
 int main(void){
- assert(sizeof pro_profiles/sizeof pro_profiles[0]==63);
+ assert(sizeof pro_profiles/sizeof pro_profiles[0]==64);
  assert(pro_find(0x1300)->attribute==0x214);
  assert(pro_find(0x860)->gpu_query==0x4068ae01&&pro_find(0x900)->gpu_query==0x406cae01);
- assert(!pro_find(0x404)&&!pro_find(0x1400));
+ assert(!pro_find(0x404)&&!pro_find(0x1443));
+ assert(pro_find(0x1400)==pro_find(0x1442)&&pro_find(0x1440)->firmware==0x1442&&pro_find(0x1360)->firmware==0x1360);
  for(unsigned i=0;i<sizeof pro_profiles/sizeof pro_profiles[0];i++){
   const pro_profile *p=&pro_profiles[i];shell_t s;
   reset(p);assert(hook_state(&s)==HOOK_OFF&&s.attr_off==p->attribute&&s.four_args==p->four_args);
@@ -121,5 +122,10 @@ int main(void){
  /* ShellCore changes after the stop: refused without a search while it is stopped. */
  reset(p);change_on_stop=1;assert(hook_set(1)==6&&!writes&&state==2&&search_pid==-1);
  move_call(pro_find(0x320));assert(hook_set(1)==3&&!writes&&search_pid==-1); /* the patterns start at 4.00 */
- puts("PASS: 63 Pro profiles, exact context, ATTRIBUTE/GPU ABI, stopped writes, ownership and rollback");
+ /* 14.42: the context of the real call differs from the profile where its bytes are not known. */
+ {static const unsigned char code[]={0x49,0x8b,0x57,0x10,0x48,0x8b,0xbd,0x58,0xff,0xff,0xff,0x4c,0x8d,0x73,0x10,0x48,0x8d,0x75,0xb0,0x4c,0x89,0xf1};
+  p=pro_find(0x1442);reset(p);memcpy(at(site-22,sizeof code),code,sizeof code);search_pid=-1;
+  assert(hook_state(&s)==HOOK_OFF&&s.searched&&s.site==site&&s.attr_off==0x214&&s.four_args==1);
+  assert(!hook_set(1)&&hook_state(&s)==HOOK_ON&&!hook_set(0)&&hook_state(&s)==HOOK_OFF);}
+ puts("PASS: 64 Pro profiles, exact context, ATTRIBUTE/GPU ABI, stopped writes, ownership and rollback");
 }

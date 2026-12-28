@@ -21,9 +21,9 @@ On 12.20, one console test of Bloodborne (CUSA00900) confirmed 8 GiB on launch a
 If you are on an experimental firmware, please report whether it works with the
 [Test result form](https://github.com/gasb07/NeoEnabler/issues/new?template=test-result.yml).
 
-PS4 Pro Mode + High Resolution + 120 HZ + CPU/GPU Clock Boost = FW 4.00 to 13.60 (Pro Mode also has experimental data for FW 1.00 to 3.21)
+PS4 Pro Mode + High Resolution + 120 HZ + CPU/GPU Clock Boost = FW 4.00 to 14.42 (Pro Mode also has experimental data for FW 1.00 to 3.21)
 
-8 GiB Memory Support = FW 9.00, 10.01, 12.02 (experimental), 12.20, 12.70, 13.00 (experimental), 13.20, 13.60. All other versions from 1.00 to 13.42 are experimental and not tested on a console yet
+8 GiB Memory Support = FW 9.00, 10.01, 12.02 (experimental), 12.20, 12.70, 13.00 (experimental), 13.20, 13.60, 14.42. All other versions from 1.00 to 13.42 are experimental and not tested on a console yet
 
 Most patches do not require 8 GiB
 
@@ -212,6 +212,7 @@ Test results by game and firmware: [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md
 | Middle-earth: Shadow of Mordor - Game of the Year Edition: 1440p, 1620p, 1800p, Native 4K resolution patches | gasb07 | |
 | Need for Speed: Rivals: 1440p and Native 4K resolution patches | gasb07 | |
 | NieR:Automata: 1440p, 1620p, 1800p resolution patches | gasb07 | |
+| NieR Replicant ver.1.22474487139...: 1440p, 1620p, 1800p, Native 4K resolution patches, 120 FPS, Disable Dynamic Resolution, Draw Distance & LOD presets | hanabiratachi | |
 | The Order: 1886: 60 FPS Unlock, used by the Native 4K 60fps entry | [illusion](https://github.com/illusionyy) | PS-Game-Patch, `patches/xml/TheOrder1886-Orbis.xml` |
 | The Order 1886: Native 4K resolution patch, Native 4K 60 FPS patch | gasb07, [illusion](https://github.com/illusionyy), gasb07 | |
 | Prey: 1620p, 1800p, Native 4K resolution patches, 60 FPS cap, skip intro videos | gasb07 | |
