@@ -29,6 +29,8 @@ Most patches do not require 8 GiB
 
 Each firmware needs offsets for 8 GiB to work and community support is required for that. 
 
+14.42 requires a [ASLR disabled kstuff](https://github.com/Pharaoh2k/kstuff-ng-p2k/releases/tag/v1.06-p2k.2) for many of the patches to work properly.
+
 ## What you need
 
 - A jailbroken PS5 on firmware 4.00 to 13.60 (tested on 13.20 and 13.60) with an ELF loader, such as etaHEN or elfldr.
