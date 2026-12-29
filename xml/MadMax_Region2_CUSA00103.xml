@@ -74,4 +74,10 @@
       <Line Type="bytes" Address="0x0132b900" Value="be00000000909090" />
     </PatchList>
   </Metadata>
+  <Metadata Title="Mad Max (CUSA00103)" Name="V-Sync off (for VRR displays)" Note="Shows each frame as soon as it is ready, so the frame rate is not held at 60 when the game cannot reach 120. Made for VRR displays: without VRR the image tears. Use it with 60 FPS Unlock and the 120 Hz video output. Works with any resolution entry." Author="gasb07" PatchVer="1.0" AppVer="01.06" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="bytes" Address="0x1753f00" Value="c744241002000000ff2512850900" />
+      <Line Type="bytes" Address="0x1479910" Value="e9eba52d0090" />
+    </PatchList>
+  </Metadata>
 </Patch>

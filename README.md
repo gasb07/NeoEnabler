@@ -208,7 +208,7 @@ Test results by game and firmware: [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md
 | inFAMOUS Second Son: 4K checkerboard resolution patch | gasb07 | |
 | Just Cause 3: 1440p and Native 4K resolution patches, offline mode patch to skip online login | gasb07 | |
 | KILLZONE SHADOW FALL: 1440p, 1620p, 1800p, Native 4K resolution patches | gasb07 | |
-| Mad Max: 1440p, 1800p, Native 4K resolution patches | gasb07 | |
+| Mad Max: 1440p, 1800p, Native 4K resolution patches, V-Sync off | gasb07 | |
 | Mafia: Definitive Edition: 1620p, 1800p, Native 4K resolution patches, 60 FPS | gasb07 | |
 | MediEvil: 1440p, 1800p, 120HZ, Native 4K patches | [Criminal](https://github.com/TheaCriminal) | |
 | METAL GEAR SOLID V: THE PHANTOM PAIN: 1440p, 1620p, 1800p, Native 4K, 4K checkerboard resolution patches | gasb07 | |
