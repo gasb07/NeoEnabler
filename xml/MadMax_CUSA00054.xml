@@ -2,7 +2,6 @@
 <Patch>
   <TitleID>
     <ID>CUSA00054</ID>
-    <ID>CUSA00103</ID>
     <ID>CUSA02703</ID>
   </TitleID>
   <Metadata Title="Mad Max" Name="1440p (PS4 Pro mode)" NeoRequires="pro" Note="2560x1440 output and render in PS4 Pro mode. Enable only one resolution entry. Requires NEO Enabler." Author="gasb07" PatchVer="1.0" AppVer="01.06" AppElf="eboot.bin">
@@ -73,7 +72,7 @@
   </Metadata>
   <Metadata Title="Mad Max" Name="60 FPS Unlock" Note="Unlocks the 30 fps cap. Works alone or with any resolution entry. 60 FPS patch by illusion." Author="illusion" PatchVer="1.0" AppVer="01.06" AppElf="eboot.bin">
     <PatchList>
-      <Line Type="bytes" Address="0x0132b900" Value="be00000000909090"/>
+      <Line Type="bytes" Address="0x0132b900" Value="be00000000909090" />
     </PatchList>
   </Metadata>
 </Patch>

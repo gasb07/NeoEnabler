@@ -29,7 +29,7 @@ and enable the patches: [Game patches](../README.md#game-patches).
 | inFAMOUS Second Son (01.07) | 4K checkerboard | The game already runs in PS4 Pro mode with a 3200x1800 checkerboard render; this entry raises it to 3840x2160. |
 | Just Cause 3 (01.05) | 1440p, 4K | Also enable "Offline mode", or the game keeps trying to log in. |
 | Killzone Shadow Fall (01.81) | 1440p, 1620p, 1800p, 4K | 4K is below 60 fps. |
-| Mad Max (01.06) | 1440p, 1800p, native 4K | |
+| Mad Max (01.06) | 1440p, 1800p, native 4K | The USA version (CUSA00103) has its own patch file. |
 | Mafia: Definitive Edition (01.04) | 1620p, 1800p, native 4K, 60 FPS | The game already runs in PS4 Pro mode at 1440p. Stock memory (no 8GB Mode). 60 FPS removes the 30 fps limit and works alone or with any resolution. |
 | MediEvil (1.02) | 1440p, 1800p, native 4k | Native PS4 Pro game (Stock Pro render is 1080p) |
 | Metal Gear Solid V: The Phantom Pain (01.16) | 1440p, 1620p, 1800p, native 4K, 4K checkerboard | Native PS4 Pro game (stock Pro render is 2560x1440 checkerboard). The native entries turn checkerboard off and have no anti-aliasing; 4K checkerboard keeps the game's anti-aliasing. Stock memory. **Tested on firmware 13.20 only.** |
