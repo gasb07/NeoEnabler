@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.9.0
+
+Restart the console before you switch to this version, and do not load an older NeoEnabler first.
+
+Most of the firmware work in this version comes from [drakmor](https://github.com/drakmor), in
+[pull request #62](https://github.com/gasb07/NeoEnabler/pull/62).
+
+### Added
+
+- **Pro mode on more firmware versions**, contributed by [drakmor](https://github.com/drakmor). It now has data for 63
+  firmware versions from 1.00 to 13.60. Before, Pro mode started at 4.00.
+- **8GB Mode on more firmware versions**, contributed by [drakmor](https://github.com/drakmor), with data for the same
+  63 versions. Versions that nobody has tested on a console yet are experimental.
+- **More safety checks before changing the system**, contributed by [drakmor](https://github.com/drakmor). NeoEnabler
+  checks the place it changes first, and undoes the change if a step fails.
+- Pro mode can be turned on right after a console restart.
+
+### Fixed
+
+- **8GB Mode when NeoEnabler loads first.** If NeoEnabler started before ps-patch-system had finished loading, 8GB Mode
+  stayed unavailable until NeoEnabler was sent again. NeoEnabler now waits and turns 8GB Mode on by itself.
+- In that situation, game patches that need 8GB Mode and "Keep 8GB Mode on" are no longer turned off.
+- 8GB Mode keeps working when other payloads use the same area of the system, and Quit cleans up the part it used.
+- The GPU clock can be read on firmware 8.60 and earlier, contributed by [drakmor](https://github.com/drakmor).
+
 ## 0.9.0-experimental.2
 
 This is a test version. For everyday use, stay on 0.8.1. It includes everything from 0.8.1 and from 0.9.0-experimental,
