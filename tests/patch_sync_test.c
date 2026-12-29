@@ -186,6 +186,22 @@ static int count_of(const char *s, size_t n, const char *pat) {
     return c;
 }
 
+/* A whole sync, as the manager runs it: the download, then one merge step at a time. The download must not change
+   any patch file, and each step merges at most one repository file. */
+static void patch_sync(ps_result *r) {
+    static ps_job job;
+    static ps_file scan[PS_MAX_FILES];
+    int nb = ps_scan(test_dir, scan, PS_MAX_FILES);
+    ps_fetch(&job);
+    assert(ps_scan(test_dir, scan, PS_MAX_FILES) == nb);
+    assert(!job.r.files_updated && !job.r.files_created && !job.r.files_unchanged);
+    int steps = 0, games = 0, items = job.count;
+    for (; ps_merge_step(&job); steps++) { assert(job.r.games - games <= 1); games = job.r.games; }
+    assert(job.failed ? !steps : steps == items + 1);
+    assert(!job.items && !job.count);
+    *r = job.r;
+}
+
 int main(int argc, char **argv) {
     (void)gp_sfo; (void)gp_game_version; (void)gp_list;   /* unused here */
     assert(argc >= 2);

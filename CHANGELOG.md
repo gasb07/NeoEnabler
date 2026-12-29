@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.9.1
+
+### Fixed
+
+- **The panel opens right away without internet.** At startup, the panel did not answer until the patch update finished,
+  which took up to 30 seconds on a network without internet. The update now runs in the background, at startup and with
+  Update Patches, and the panel shows the result when it is done.
+- Games started while the patches are being updated are now handled as usual, with Pro mode and 8GB Mode.
+
 ## 0.9.0
 
 Restart the console before you switch to this version, and do not load an older NeoEnabler first.

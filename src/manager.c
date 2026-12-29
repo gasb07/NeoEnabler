@@ -89,14 +89,18 @@ static size_t log_stamp(char *out, size_t cap) {
 /* Appends to a log file and fsyncs. Past `max` bytes the file becomes `old` and a new one starts. */
 static void append_log(const char *path, const char *old, size_t max, const char *data, size_t n) {
     static int dir_ready;
+    static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;   /* the patch download logs from its own thread */
+    pthread_mutex_lock(&lock);
     if (!dir_ready) { mkdir(NEO_LOG_DIR, 0777); dir_ready = 1; }
     int fd = open(path, O_WRONLY | O_CREAT | O_APPEND, 0644);
-    if (fd < 0) return;
-    if (write(fd, data, n) < 0) { close(fd); return; }
-    fsync(fd);
-    off_t size = lseek(fd, 0, SEEK_END);
-    close(fd);
-    if (old && (size_t)size > max) { unlink(old); rename(path, old); }
+    if (fd >= 0) {
+        int ok = write(fd, data, n) >= 0;
+        if (ok) fsync(fd);
+        off_t size = ok ? lseek(fd, 0, SEEK_END) : 0;
+        close(fd);
+        if (ok && old && (size_t)size > max) { unlink(old); rename(path, old); }
+    }
+    pthread_mutex_unlock(&lock);
 }
 
 static void file_log(const char *kind, const char *line, size_t n) {
@@ -199,6 +203,7 @@ static int write_file(const char *path, const void *data, size_t size) {
 #include "games.h"
 #include "module_patches.h"
 static char patches_message[256] = "Not checked yet";
+static int patches_busy(void);
 
 #define SETTINGS_PATH "/data/neo-settings"
 
@@ -706,7 +711,7 @@ static void page_status(sbuf *b, int legacy) {
               "<div style='margin-top:6px'>120 Hz mode <span class='state %s'>%s</span></div>"
               "<p><small>Pro mode, 8GB Mode and 120 Hz mode follow the enabled patches of each game. 8GB Mode and 120 Hz mode "
               "return to their original state when the game closes.</small></p><b>Game running</b><ul>%s</ul></div>"
-              "<div class=card><h2>Game patches</h2><p>%s</p><small>Downloads the patches from the NeoEnabler repository "
+              "<div class=card><h2>Game patches</h2><p id=patches-state>%s</p><small>Downloads the patches from the NeoEnabler repository "
               "into " PS_DIR ". Changed files are backed up to " PS_BACKUP_ROOT " first.</small>"
               "<form method=post>%s<button formaction=/patches/update>Update Patches</button></form></div>"
               "<div class=card><h2>Logs</h2><small>Kernel logs, including every NeoEnabler step.</small>"
@@ -736,6 +741,15 @@ static void page_status(sbuf *b, int legacy) {
               hid, !force_8gib, force_8gib && mem_ok ? "on" : "off",
               !force_8gib ? "off" : mem_ok ? "on" : "requested, not available", !force_8gib && !mem_ok ? " disabled" : "",
               force_8gib ? "Turn off" : "Turn on");
+    /* While patches download: shows the result when it arrives, and reloads the games when patch files changed.
+       Written for the browser of older firmwares too. */
+    if (patches_busy())
+        sb_printf(b, "<script>(function(){clearTimeout(window.neoPatchTimer);function again(){window.neoPatchTimer=setTimeout(check,1000);}"
+                  "function check(){var e=document.getElementById('patches-state'),x=new XMLHttpRequest();if(!e)return;"
+                  "x.open('GET','/patches/status?'+new Date().getTime());x.onerror=again;"
+                  "x.onload=function(){if(x.status!==200)return;var t=x.responseText,n=t.indexOf('\\n'),s=t.substring(0,n);"
+                  "if(s==='busy')again();else if(s==='changed')window.location.replace('%s');"
+                  "else e.textContent=t.substring(n+1);};x.send();}again();})();</script>", legacy ? "/legacy" : "/");
 }
 
 /* Set for a request of the legacy panel (its paths, or legacy=1 in the form): pages answer with the legacy panel. */
@@ -1499,14 +1513,67 @@ static void serve_logs_save(int fd) {
     notify(msg); serve_page(fd, msg);
 }
 
+/* Update Patches and the update at startup: the download runs in its own thread, because without internet it can take
+   many seconds to fail and the main loop has to answer the panel and the launch questions. Only the main loop changes
+   the patch files, one repository file per pass (patches_tick), so it never competes with the panel for them. */
+static struct { int busy, merging, done; struct timespec start; ps_job job; } patch_run;
+static int patches_drop_8gib(const char *only_tid);
+static int patches_busy(void) { return patch_run.busy; }
+
+static void *patches_thread(void *arg) {
+    (void)arg;
+    ps_fetch(&patch_run.job);
+    __atomic_store_n(&patch_run.done, 1, __ATOMIC_RELEASE);
+    return NULL;
+}
+
 static void patches_update(void) {
-    ps_result r;
-    struct timespec a, z; clock_gettime(CLOCK_MONOTONIC, &a);
-    patch_sync(&r);
-    clock_gettime(CLOCK_MONOTONIC, &z);
-    log_line("patches: sync took %ld ms", (long)((z.tv_sec - a.tv_sec) * 1000 + (z.tv_nsec - a.tv_nsec) / 1000000));
-    snprintf(patches_message, sizeof(patches_message), "%s", r.message);
-    notify(r.message);
+    if (patch_run.busy) { log_line("patches: an update is already running"); return; }
+    clock_gettime(CLOCK_MONOTONIC, &patch_run.start);
+    patch_run.busy = 1; patch_run.merging = 0; patch_run.done = 0;
+    snprintf(patches_message, sizeof(patches_message), "Game patches: checking for updates");
+    pthread_t th; pthread_attr_t attr;
+    pthread_attr_init(&attr);
+    pthread_attr_setstacksize(&attr, 512 * 1024);      /* HTTPS runs on this stack */
+    int rc = pthread_create(&th, &attr, patches_thread, NULL);
+    pthread_attr_destroy(&attr);
+    if (rc) {
+        patch_run.busy = 0;
+        snprintf(patches_message, sizeof(patches_message), "Game patches: update could not be started");
+        log_line("patches: download thread failed (%d)", rc);
+        notify(patches_message);
+        return;
+    }
+    pthread_detach(th);
+}
+
+static void patches_tick(void) {
+    if (!patch_run.busy) return;
+    if (!patch_run.merging) {
+        if (!__atomic_load_n(&patch_run.done, __ATOMIC_ACQUIRE)) return;
+        patch_run.merging = 1;
+    }
+    if (ps_merge_step(&patch_run.job)) return;
+    patch_run.busy = 0;
+    struct timespec z; clock_gettime(CLOCK_MONOTONIC, &z);
+    log_line("patches: sync took %ld ms", (long)((z.tv_sec - patch_run.start.tv_sec) * 1000 + (z.tv_nsec - patch_run.start.tv_nsec) / 1000000));
+    snprintf(patches_message, sizeof(patches_message), "%s", patch_run.job.r.message);
+    notify(patches_message);
+    patches_drop_8gib(NULL);
+}
+
+/* Before the manager stops: a merge that already changed files is completed, so renamed patches keep their settings.
+   A download still running is dropped; it has not changed anything. */
+static void patches_finish(void) {
+    while (patch_run.busy && patch_run.merging) patches_tick();
+}
+
+/* First line: busy, changed (patch files were written) or same. Then the message shown in the panel. */
+static void serve_patches_status(int fd) {
+    char body[320];
+    const ps_result *r = &patch_run.job.r;
+    snprintf(body, sizeof body, "%s\n%s", patch_run.busy ? "busy" : r->files_updated || r->files_created ? "changed" : "same", patches_message);
+    reply(fd, "200 OK", "text/plain; charset=utf-8", body);
 }
 
 static void gpu_tick(void) {
@@ -1941,6 +2008,7 @@ int main(void) {
         memory_data_tick();
         launch_poll();
         play_tick();
+        patches_tick();
         binary_tick();
         mp_tick();
         time_t now=time(NULL);
@@ -2114,6 +2182,8 @@ int main(void) {
             log_line("panel: game patches update requested");
             patches_update();
             serve_page(fd, patches_message);
+        } else if (!strcmp(method, "GET") && !strncmp(path, "/patches/status", 15)) {
+            serve_patches_status(fd);
         } else if (post && !strcmp(path, "/settings/save")) {
             int is_cpu = !strcmp(form_body, "view=cpu");
             int ok = !settings_save();
@@ -2218,6 +2288,7 @@ int main(void) {
         }
         close(fd);
     }
+    patches_finish();
     close(srv);
     return 0;
 }
