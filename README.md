@@ -23,7 +23,7 @@ If you are on an experimental firmware, please report whether it works with the
 
 PS4 Pro Mode + High Resolution + 120 HZ + CPU/GPU Clock Boost = FW 4.00 to 14.42 (Pro Mode also has experimental data for FW 1.00 to 3.21)
 
-8 GiB Memory Support = FW 9.00, 10.01, 12.02 (experimental), 12.20, 12.70, 13.00 (experimental), 13.20, 13.60, 14.42. All other versions from 1.00 to 13.42 are experimental and not tested on a console yet
+8 GiB Memory Support = FW 9.00, 10.01, 12.02, 12.20, 12.70, 13.00, 13.20, 13.60, 14.42. All other versions from 1.00 to 13.42 are experimental and not tested on a console yet
 
 Most patches do not require 8 GiB
 
