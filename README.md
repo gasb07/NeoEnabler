@@ -2,24 +2,16 @@
 
 <p align="center"><img src="assets/icon0.png" width="128" alt="NeoEnabler"></p>
 
-Play PS4 games on your PS5 in **PS4 Pro mode** at higher resolutions, up to native 4K.
+Play PS4 games on your PS5 in **PS4 Pro mode** at higher resolutions and frame rates, up to native 4K | 120 fps.
+
+GPU boost and CPU boost are also available that allow you to stop your PS5 from downclocking while playing PS4 / PS4 Pro games.
 
 The PS5 already runs PS4 games that have PS4 Pro support in Pro mode. Games without it run as on a regular PS4.
-NeoEnabler makes those games start as if they were on a PS4 Pro (games with Pro support are left as they are). This
-alone does not make any game work: every game tested so far broke in Pro mode without its patch (black or
-corrupted image, or the game closing). The patches in `xml/` fix each game for Pro mode and raise its resolution,
-so NeoEnabler is only useful for the games listed below.
+NeoEnabler makes those games start as if they were on a PS4 Pro. This alone does not make any game work: every game tested so far broke in Pro mode without its patch (black or
+corrupted image, or the game closing). NeoEnabler patches fix these issues on patched games while not forcing pro mode on unpatched games.
 
 You pick the patches in the NeoEnabler panel. A game starts in Pro mode, and gets the 8 GiB memory budget, only
 when one of its enabled patches needs it; every other game starts as usual.
-
-8 GiB memory budget without an HV unlock works on firmware 13.20 and 13.60 with other firmwares being **experimental**.
-See [validation and limitations](docs/8GB-NO-HV-1360.md):
-On 12.02, one PS5 Pro test with Red Dead Redemption 2 (CUSA08519) confirmed 8448 MiB DMEM, constructor field38=0x24c000000, restoration of the stock DATA extension after closing the game, and removal of the launch hook on Quit. The test used the global Pro mode and 8 GiB overrides; automatic per-game patch selection was not tested.
-On 12.20, one console test of Bloodborne (CUSA00900) confirmed 8 GiB on launch and restoration of the stock DATA extension after closing the game.
-10.01 and 12.70 each have one community report of Bloodborne running with 8 GiB enabled.
-If you are on an experimental firmware, please report whether it works with the
-[Test result form](https://github.com/gasb07/NeoEnabler/issues/new?template=test-result.yml).
 
 PS4 Pro Mode + High Resolution + 120 HZ + CPU/GPU Clock Boost = FW 4.00 to 14.42 (Pro Mode also has experimental data for FW 1.00 to 3.21)
 
