@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Patch>
+  <TitleID>
+    <ID>CUSA18097</ID>
+    <ID>CUSA18100</ID>
+    <ID>CUSA19278</ID>
+  </TitleID>
+  <Metadata Title="Mafia: Definitive Edition" Name="1620p (PS4 Pro mode)" NeoRequires="pro" Note="Native 2880x1620 render and output in PS4 Pro mode instead of 2560x1440. Enable only one resolution entry. Requires NEO Enabler." Author="gasb07" PatchVer="1.0" AppVer="01.04" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="bytes" Address="0x1bf726a" Value="400b0000" />
+      <Line Type="bytes" Address="0x1bf7275" Value="54060000" />
+      <Line Type="bytes" Address="0x4663d40" Value="400b000054060000" />
+      <Line Type="bytes" Address="0x4663d54" Value="400b000054060000" />
+    </PatchList>
+  </Metadata>
+  <Metadata Title="Mafia: Definitive Edition" Name="1800p (PS4 Pro mode)" NeoRequires="pro" Note="Native 3200x1800 render and output in PS4 Pro mode instead of 2560x1440. Enable only one resolution entry. Requires NEO Enabler." Author="gasb07" PatchVer="1.0" AppVer="01.04" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="bytes" Address="0x1bf726a" Value="800c0000" />
+      <Line Type="bytes" Address="0x1bf7275" Value="08070000" />
+      <Line Type="bytes" Address="0x4663d40" Value="800c000008070000" />
+      <Line Type="bytes" Address="0x4663d54" Value="800c000008070000" />
+    </PatchList>
+  </Metadata>
+  <Metadata Title="Mafia: Definitive Edition" Name="Native 4K (PS4 Pro mode)" NeoRequires="pro" Note="Native 3840x2160 render and output in PS4 Pro mode instead of 2560x1440. Enable only one resolution entry. Requires NEO Enabler." Author="gasb07" PatchVer="1.0" AppVer="01.04" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="bytes" Address="0x1bf726a" Value="000f0000" />
+      <Line Type="bytes" Address="0x1bf7275" Value="70080000" />
+    </PatchList>
+  </Metadata>
+  <Metadata Title="Mafia: Definitive Edition" Name="60 FPS" Note="Unlocks the 30 fps cap. Works alone or with any resolution entry." Author="gasb07" PatchVer="1.0" AppVer="01.04" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="bytes" Address="0x312a2a1" Value="0f1f8000000000" />
+      <Line Type="bytes" Address="0x1be6dbf" Value="1000000010000000" />
+    </PatchList>
+  </Metadata>
+</Patch>

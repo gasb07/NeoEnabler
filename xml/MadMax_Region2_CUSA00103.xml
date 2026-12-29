@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Patch>
+  <TitleID>
+    <ID>CUSA00103</ID>
+  </TitleID>
+  <Metadata Title="Mad Max (CUSA00103)" Name="1440p (PS4 Pro mode)" NeoRequires="pro" Note="2560x1440 output and render in PS4 Pro mode. Enable only one resolution entry. Requires NEO Enabler." Author="gasb07" PatchVer="1.0" AppVer="01.06" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="bytes" Address="0x4e8dab" Value="e8502e2601" />
+      <Line Type="bytes" Address="0x1327dff" Value="e81b3e42009090" />
+      <Line Type="bytes" Address="0x13278ee" Value="e862434200" />
+      <Line Type="bytes" Address="0x4dbbda" Value="0d00000000" />
+      <Line Type="bytes" Address="0x4c7113" Value="804b0300" />
+      <Line Type="bytes" Address="0x1328018" Value="31c990" />
+      <Line Type="bytes" Address="0xe8e335" Value="41c78564160000000a0000" />
+      <Line Type="bytes" Address="0xe8e340" Value="41c78568160000a0050000" />
+      <Line Type="bytes" Address="0xe8e3b7" Value="41c785a8160000000a0000" />
+      <Line Type="bytes" Address="0xe8e3c2" Value="41c785ac160000a0050000" />
+      <Line Type="bytes" Address="0xe8ee73" Value="c783f8000000000a0000" />
+      <Line Type="bytes" Address="0xe8ee7d" Value="c783fc000000a0050000" />
+      <Line Type="bytes" Address="0xe8eee0" Value="c78364160000000a0000" />
+      <Line Type="bytes" Address="0xe8eeea" Value="c78368160000a0050000" />
+      <Line Type="bytes" Address="0xe8eef4" Value="c783a8160000000a0000" />
+      <Line Type="bytes" Address="0xe8eefe" Value="c783ac160000a0050000" />
+      <Line Type="bytes" Address="0xe8ef46" Value="48b9000a0000a0050000" />
+      <Line Type="bytes" Address="0x174bc00" Value="415b4c891c255030ab01c744240801000000e8f9dcd2ffff34255030ab01c33d0000e10072273d0000f00073204889c148c1e92081f9000001007305b90000010048c1e120b80000f0004809c8488b4da84885c9c3415b4c891c259830ab0148893425a030ab01e834c0bdff488b3c25a030ab01814f24000000808b471825ff070000ffc069c000060000c1e803ffc889471cff34259830ab01c3" />
+    </PatchList>
+  </Metadata>
+  <Metadata Title="Mad Max (CUSA00103)" Name="1800p (PS4 Pro mode)" NeoRequires="pro" Note="3200x1800 output and render in PS4 Pro mode. Enable only one resolution entry. Requires NEO Enabler." Author="gasb07" PatchVer="1.0" AppVer="01.06" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="bytes" Address="0x4e8dab" Value="e8502e2601" />
+      <Line Type="bytes" Address="0x1327dff" Value="e81b3e42009090" />
+      <Line Type="bytes" Address="0x13278ee" Value="e862434200" />
+      <Line Type="bytes" Address="0x4dbbda" Value="0d00000000" />
+      <Line Type="bytes" Address="0x4c7113" Value="804b0300" />
+      <Line Type="bytes" Address="0x1328018" Value="31c990" />
+      <Line Type="bytes" Address="0xe8e335" Value="41c78564160000800c0000" />
+      <Line Type="bytes" Address="0xe8e340" Value="41c7856816000008070000" />
+      <Line Type="bytes" Address="0xe8e3b7" Value="41c785a8160000800c0000" />
+      <Line Type="bytes" Address="0xe8e3c2" Value="41c785ac16000008070000" />
+      <Line Type="bytes" Address="0xe8ee73" Value="c783f8000000800c0000" />
+      <Line Type="bytes" Address="0xe8ee7d" Value="c783fc00000008070000" />
+      <Line Type="bytes" Address="0xe8eee0" Value="c78364160000800c0000" />
+      <Line Type="bytes" Address="0xe8eeea" Value="c7836816000008070000" />
+      <Line Type="bytes" Address="0xe8eef4" Value="c783a8160000800c0000" />
+      <Line Type="bytes" Address="0xe8eefe" Value="c783ac16000008070000" />
+      <Line Type="bytes" Address="0xe8ef46" Value="48b9800c000008070000" />
+      <Line Type="bytes" Address="0x174bc00" Value="415b4c891c255030ab01c744240801000000e8f9dcd2ffff34255030ab01c33d00905f0172273d0000770173204889c148c1e92081f9000001007305b90000010048c1e120b8000077014809c8488b4da84885c9c3415b4c891c259830ab0148893425a030ab01e834c0bdff488b3c25a030ab01814f24000000808b471825ff070000ffc069c080070000c1e803ffc889471cff34259830ab01c3" />
+    </PatchList>
+  </Metadata>
+  <Metadata Title="Mad Max (CUSA00103)" Name="Native 4K (PS4 Pro mode)" NeoRequires="pro" Note="3840x2160 output and render in PS4 Pro mode. Enable only one resolution entry. Requires NEO Enabler." Author="gasb07" PatchVer="1.0" AppVer="01.06" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="bytes" Address="0x4e8dab" Value="e8502e2601" />
+      <Line Type="bytes" Address="0x1327dff" Value="e81b3e42009090" />
+      <Line Type="bytes" Address="0x13278ee" Value="e862434200" />
+      <Line Type="bytes" Address="0x4dbbda" Value="0d00000000" />
+      <Line Type="bytes" Address="0x4c7113" Value="804b0300" />
+      <Line Type="bytes" Address="0x1328018" Value="31c990" />
+      <Line Type="bytes" Address="0xe8e335" Value="41c78564160000000f0000" />
+      <Line Type="bytes" Address="0xe8e340" Value="41c7856816000070080000" />
+      <Line Type="bytes" Address="0xe8e3b7" Value="41c785a8160000000f0000" />
+      <Line Type="bytes" Address="0xe8e3c2" Value="41c785ac16000070080000" />
+      <Line Type="bytes" Address="0xe8ee73" Value="c783f8000000000f0000" />
+      <Line Type="bytes" Address="0xe8ee7d" Value="c783fc00000070080000" />
+      <Line Type="bytes" Address="0xe8eee0" Value="c78364160000000f0000" />
+      <Line Type="bytes" Address="0xe8eeea" Value="c7836816000070080000" />
+      <Line Type="bytes" Address="0xe8eef4" Value="c783a8160000000f0000" />
+      <Line Type="bytes" Address="0xe8eefe" Value="c783ac16000070080000" />
+      <Line Type="bytes" Address="0xe8ef46" Value="48b9000f000070080000" />
+      <Line Type="bytes" Address="0x174bc00" Value="415b4c891c255030ab01c744240801000000e8f9dcd2ffff34255030ab01c33d0040fa0172273d0000400273204889c148c1e92081f9000001007305b90000010048c1e120b8000040024809c8488b4da84885c9c3415b4c891c259830ab0148893425a030ab01e834c0bdff488b3c25a030ab01814f24000000808b471825ff070000ffc069c080080000c1e803ffc889471cff34259830ab01c3" />
+    </PatchList>
+  </Metadata>
+  <Metadata Title="Mad Max (CUSA00103)" Name="60 FPS Unlock" Note="Unlocks the 30 fps cap. Works alone or with any resolution entry. 60 FPS patch by illusion." Author="illusion" PatchVer="1.0" AppVer="01.06" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="bytes" Address="0x0132b900" Value="be00000000909090" />
+    </PatchList>
+  </Metadata>
+  <Metadata Title="Mad Max (CUSA00103)" Name="V-Sync off (for VRR displays)" Note="Shows each frame as soon as it is ready, so the frame rate is not held at 60 when the game cannot reach 120. Made for VRR displays: without VRR the image tears. Use it with 60 FPS Unlock and the 120 Hz video output. Works with any resolution entry." Author="gasb07" PatchVer="1.0" AppVer="01.06" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="bytes" Address="0x1753f00" Value="c744241002000000ff2512850900" />
+      <Line Type="bytes" Address="0x1479910" Value="e9eba52d0090" />
+    </PatchList>
+  </Metadata>
+</Patch>

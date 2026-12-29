@@ -39,10 +39,13 @@ All entries below are validated by the maintainer on firmware 13.20. Notes and f
 | Batman: Arkham Knight (01.15) | 1620p, 1800p, Native 4K | Native 4K validated; 1620p and 1800p not tested yet |
 | Sleeping Dogs: Definitive Edition (01.01) | 1440p, 1620p, 1800p, Native 4K, each also up to 60 fps | Native 4K and the 60 fps entries validated; 1440p, 1620p and 1800p not tested yet |
 | Uncharted: The Nathan Drake Collection (01.02) | Uncharted 1, 2 and 3: 1440p, 1620p, 1800p, Native 4K, Native 4K (8GB Mode) | Uncharted 1 and 3 validated; Uncharted 2 runs in Native 4K, its 1440p, 1620p and 1800p not tested yet |
+| Until Dawn (01.03) | 1440p, 1620p, 1800p, Native 4K | Validated |
 | The Evil Within (01.06) | 1440p, 1800p, Native 4K (8GB Mode) | Native 4K validated; 1440p and 1800p reach gameplay |
 | The Evil Within 2 (01.05) | 1620p, 1800p, Native 4K (8GB Mode) | Native 4K and 1800p reach gameplay; 1620p not tested yet |
 | Dragon's Dogma: Dark Arisen (01.01) | Native 4K | Validated |
 | Mad Max (01.06) | 1440p, 1800p, Native 4K | Native 4K validated; 1440p and 1800p reach gameplay |
+| Mad Max (01.06, CUSA00103) | 1440p, 1800p, Native 4K, V-Sync off | 1440p and Native 4K validated, with V-Sync off and the 120 Hz video output; 1800p not tested on this version |
+| Mafia: Definitive Edition (01.04) | 1620p, 1800p, Native 4K, 60 FPS | 1620p, 1800p, Native 4K and 60 FPS with Native 4K validated in gameplay |
 | inFAMOUS Second Son (01.07) | 4K checkerboard | Validated |
 | NieR:Automata (01.07, 01.06) | 1440p, 1620p, 1800p | 01.06 validated; 01.07 (CUSA04551): 1440p reaches gameplay, 1620p and 1800p not tested yet |
 | Watch Dogs (01.05) | 1440p, 1620p, 1800p, Native 4K, 60 FPS (triple buffering) | Validated |
