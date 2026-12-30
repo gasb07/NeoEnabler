@@ -4,8 +4,8 @@
 
 ### Added
 
-- **New patches bar** at the top of the panel, with the latest games added to NeoEnabler and the games that got new
-  patches. Select a game you have installed to open its patches. The list comes with the patch update.
+- **Patch updates** at the top of the panel: the last 5 games that were added to NeoEnabler or got new patches. The arrows
+  scroll to older updates and back. Select a game you have installed to open its patches. The list comes with the patch update.
 - **GPU Boost and CPU Boost in the status**, with their state, the clock while a game runs and a button to turn each one
   on or off. The panel for older browsers now has these controls too.
 

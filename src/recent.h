@@ -1,11 +1,11 @@
-/* GPL-3.0-only. The "New patches" list of the panel: recent-patches.txt of the repository, one line per game with tab
-   separated fields: date (YYYY-MM-DD), "game" or "patch", title IDs, title, new entries. Text only, no device access. */
+/* GPL-3.0-only. The "Patch updates" list of the panel: recent-patches.txt of the repository, one line per game with tab
+   separated fields: date (YYYY-MM-DD), "game" or "patch", title IDs, title. Text only, no device access. */
 #pragma once
 #include <stdio.h>
 #include <string.h>
 
-#define RECENT_SHOWN 6
-typedef struct { char date[12]; int new_game; char ids[256]; char title[96]; char entries[256]; } recent_game;
+#define RECENT_MAX 12
+typedef struct { char date[12]; int new_game; char ids[256]; char title[96]; } recent_game;
 
 /* "AAAA00000,BBBB00000": only title IDs, because they are used in links. */
 static int recent_ids_ok(const char *s) {
@@ -38,19 +38,18 @@ static void recent_copy(char *out, size_t cap, const char *s, size_t n) {
 static int recent_parse(const char *text, recent_game *out, int cap) {
     int n = 0;
     for (const char *p = text; p && *p && n < cap;) {
-        const char *end = p + strcspn(p, "\r\n"), *field[5]; size_t len[5]; int f = 0;
-        for (const char *q = p; f < 5; f++) {
+        const char *end = p + strcspn(p, "\r\n"), *field[4]; size_t len[4]; int f = 0;
+        for (const char *q = p; f < 4; f++) {
             const char *tab = memchr(q, '\t', (size_t)(end - q));
             field[f] = q; len[f] = (size_t)((tab ? tab : end) - q);
             if (!tab) { f++; break; }
             q = tab + 1;
         }
         char day[16]; recent_game *g = &out[n];
-        if (f == 5 && len[0] == 10 && len[2] < sizeof g->ids && len[3] && len[4]) {
+        if (f == 4 && len[0] == 10 && len[2] < sizeof g->ids && len[3]) {
             recent_copy(g->date, sizeof g->date, field[0], len[0]);
             recent_copy(g->ids, sizeof g->ids, field[2], len[2]);
             recent_copy(g->title, sizeof g->title, field[3], len[3]);
-            recent_copy(g->entries, sizeof g->entries, field[4], len[4]);
             g->new_game = len[1] == 4 && !memcmp(field[1], "game", 4);
             if ((g->new_game || (len[1] == 5 && !memcmp(field[1], "patch", 5))) && !recent_day(g->date, day, sizeof day) && recent_ids_ok(g->ids)) n++;
         }

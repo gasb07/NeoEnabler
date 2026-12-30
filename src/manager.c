@@ -681,12 +681,17 @@ static const char page_head[] =
     ".on{background:rgba(82,211,154,.18);color:var(--green)}.off{color:var(--muted)}.unk{color:var(--amber)}"
     "nav a.boost{display:flex;align-items:center;gap:8px;color:var(--text);font-weight:600}nav .state{padding:1px 8px;font-size:11px}"
     ".row{display:flex;align-items:center;gap:8px;margin-top:6px}.row button{margin:0 0 0 auto;padding:3px 10px;font-size:12px}"
-    ".news{display:flex;align-items:stretch;gap:10px;margin:0 0 16px;padding:10px 12px;overflow-x:auto;background:var(--surface);"
-    "border:1px solid var(--line);border-radius:var(--radius)}.news h2{flex:none;align-self:center;width:62px;font-size:14px;margin:0}"
-    ".new{flex:1 0 185px;min-width:0;max-width:300px;display:block;margin:0;padding:8px 10px;text-align:left;font-size:13px;"
-    "background:var(--surface-2);border:1px solid var(--line);border-radius:10px;overflow:hidden}button.new{border-color:var(--blue)}"
-    ".new b,.new span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.new b{font-size:14px}"
-    ".new span{color:var(--muted)}.new .kind{color:var(--green);font-size:12px;font-weight:600}"
+    ".news{margin:0 0 16px;padding:12px 14px 14px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius)}"
+    ".news h2{font-size:15px;margin:0 0 10px}.news>div{display:flex;gap:10px}"
+    ".list{flex:1;min-width:0;display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 40px)/5);gap:10px;overflow-x:auto;"
+    "scroll-behavior:smooth;scroll-snap-type:x mandatory;scrollbar-width:none}.list>*{scroll-snap-align:start}.list::-webkit-scrollbar{display:none}"
+    "@media(max-width:1100px){.list{grid-auto-columns:calc((100% - 10px)/2)}}@media(max-width:560px){.list{grid-auto-columns:100%}}"
+    ".new{display:flex;align-items:center;gap:10px;margin:0;padding:8px;text-align:left;font-size:12px;"
+    "background:var(--surface-2);border:1px solid var(--line);border-radius:10px;min-width:0}button.new{border-color:var(--blue)}"
+    ".ico{flex:none;position:relative;width:44px;height:44px;border-radius:8px;overflow:hidden;background:var(--line);text-align:center;font:700 18px/44px system-ui}"
+    ".ico img{position:absolute;left:0;top:0;width:44px;height:44px;object-fit:cover}.what{min-width:0}"
+    ".what b,.what small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.what b{font-size:14px}"
+    ".more{flex:none;width:36px;margin:0;padding:0;font-size:22px;line-height:1}.more:disabled{opacity:.3;cursor:default}"
     "button{font:inherit;color:var(--text);background:var(--surface-2);border:1px solid var(--line);border-radius:10px;"
     "padding:7px 13px;margin:8px 8px 0 0;cursor:pointer}button:hover{border-color:var(--blue)}button:disabled{opacity:.45;cursor:default}"
     "button.danger{background:#3a1f1d;border-color:#5c2c28}"
@@ -870,11 +875,14 @@ static const char legacy_head[] =
     ".state{display:inline-block;padding:2px 10px;border-radius:10px;font-size:12px;font-weight:bold;background:#171f2d}"
     ".state.on{background:#173a2d;color:#52d39a}.state.off{color:#95a2b8}.state.unk{color:#f2bd5d}"
     ".row{margin-top:6px}.row button{margin:0 0 0 8px;padding:3px 10px;font-size:12px}"
-    ".news{margin:0 0 14px;padding:10px 12px 2px;background:#111722;border:1px solid #263145;border-radius:14px}.news h2{font-size:14px;margin:0 0 8px}"
-    ".new{display:inline-block;vertical-align:top;width:190px;margin:0 8px 8px 0;padding:8px 10px;font-size:13px;color:#f4f7fb;"
-    "text-decoration:none;background:#171f2d;border:1px solid #263145;border-radius:10px}a.new{border-color:#55a7ff}"
-    ".new b,.new span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.new b{font-size:14px}"
-    ".new span{color:#95a2b8}.new .kind{color:#52d39a;font-size:12px;font-weight:bold}"
+    ".news{margin:0 0 14px;padding:10px 12px 4px;background:#111722;border:1px solid #263145;border-radius:14px}.news h2{font-size:15px;margin:0 0 8px}"
+    ".news>div{position:relative;max-width:1132px;padding:0 50px 0 46px}.list{overflow:hidden;white-space:nowrap}"
+    ".new{display:inline-block;vertical-align:top;position:relative;width:200px;height:62px;margin:0 8px 8px 0;padding:11px 8px 0 62px;font-size:12px;"
+    "color:#f4f7fb;text-decoration:none;background:#171f2d;border:1px solid #263145;border-radius:10px}a.new{border-color:#55a7ff}"
+    ".ico{position:absolute;left:8px;top:8px;width:44px;height:44px;border-radius:8px;overflow:hidden;background:#263145;text-align:center;font:bold 18px/44px sans-serif}"
+    ".ico img{position:absolute;left:0;top:0;width:44px;height:44px}"
+    ".what b,.what small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.what b{font-size:14px}"
+    ".more{position:absolute;top:0;width:38px;height:62px;margin:0;padding:0;font-size:22px}.more[disabled]{opacity:.3}#older{right:0}#newer{left:0}"
     "details summary{cursor:pointer;color:#95a2b8;font-size:13px}ul{margin:6px 0 0;padding-left:18px}small{color:#95a2b8}"
     "</style></head><body>";
 
@@ -886,28 +894,35 @@ static void legacy_header(sbuf *b, const char *msg) {
     if (msg && msg[0]) { sb_printf(b, "<p class=msg>"); sb_esc(b, msg); sb_printf(b, "</p>"); }
 }
 
-/* "New patches" bar: the latest games of the saved list (patch_sync.h). An installed game opens its patches. */
+/* "Patch updates" bar: the games of the saved list (patch_sync.h), five in view; the arrows scroll it sideways. An installed game
+   opens its patches. /icon/ has the icon of the installed game or the downloaded one; without it the first letter stays. */
+static const char recent_script[] =   /* also for the browsers of the legacy panel: moves by whole games */
+    "<script>(function(){var l=document.getElementById('updates'),a=document.getElementById('newer'),z=document.getElementById('older'),c=l.children;"
+    "function state(){a.disabled=l.scrollLeft<2;z.disabled=l.scrollLeft+l.clientWidth>l.scrollWidth-2;}"
+    "function move(d){var p=c.length>1?c[1].offsetLeft-c[0].offsetLeft:l.clientWidth;"
+    "l.scrollLeft+=d*p*Math.max(1,Math.floor((l.clientWidth+12)/p));setTimeout(state,50);}"
+    "a.onclick=function(){move(-1);};z.onclick=function(){move(1);};l.onscroll=state;window.addEventListener('resize',state);state();})();</script>";
 static void page_recent(sbuf *b, const game_t *g, int n, int legacy) {
-    static recent_game list[RECENT_SHOWN];
+    static recent_game list[RECENT_MAX];
     size_t len; char *text = ps_read(PS_CACHE_DIR "/" PS_RECENT_NAME, PS_MAX_FILE, &len);
-    int count = text ? recent_parse(text, list, RECENT_SHOWN) : 0;
+    int count = text ? recent_parse(text, list, RECENT_MAX) : 0;
     free(text);
     if (!count) return;
-    sb_printf(b, "<section class=news aria-label='New patches'><h2>New patches</h2>");
+    sb_printf(b, "<section class=news aria-label='Patch updates'><h2>Patch updates</h2><div>"
+                 "<button type=button class=more id=newer title='Newer updates'>&#8249;</button><div class=list id=updates>");
     for (int i = 0; i < count; i++) {
-        const char *tid = NULL; char day[16] = "";
+        const char *tid = NULL; char day[16] = "", first = list[i].title[0];
         for (int k = 0; k < n && !tid; k++) if (recent_has(&list[i], g[k].tid)) tid = g[k].tid;
         recent_day(list[i].date, day, sizeof day);
         if (!tid) sb_printf(b, "<div class=new>");
         else if (legacy) sb_printf(b, "<a class=new href='/legacy/patches?tid=%s'>", tid);
         else sb_printf(b, "<button type=button class=new data-open=w-%s>", tid);
-        sb_printf(b, "<span class=kind>%s, %s</span><b>", list[i].new_game ? "New game" : "New patches", day);
+        sb_printf(b, "<span class=ico>%c", (first >= 'A' && first <= 'Z') || (first >= 'a' && first <= 'z') || (first >= '0' && first <= '9') ? first : ' ');
+        sb_printf(b, "<img src='/icon/%.9s' alt='' onerror=\"this.style.display='none'\"></span><span class=what><b>", tid ? tid : list[i].ids);
         sb_esc(b, list[i].title);
-        sb_printf(b, "</b><span>");
-        sb_esc(b, list[i].entries);
-        sb_printf(b, "</span>%s", !tid ? "</div>" : legacy ? "</a>" : "</button>");
+        sb_printf(b, "</b><small>%s, %s</small></span>%s", list[i].new_game ? "New game" : "Updated", day, !tid ? "</div>" : legacy ? "</a>" : "</button>");
     }
-    sb_printf(b, "</section>");
+    sb_printf(b, "</div><button type=button class=more id=older title='Older updates'>&#8250;</button></div></section>%s", recent_script);
 }
 
 /* Legacy games page: search, one card per game (icon, name, title ID, Play, Patches), then the status. */
@@ -1897,6 +1912,10 @@ static void serve_icon(int fd, const char *tid) {
     if (!png) {
         snprintf(path, sizeof path, "/user/appmeta/external/%s/icon0.png", tid);
         png = ps_read(path, 4 << 20, &n);
+    }
+    if (!png) {   /* not installed: icon of the Patch updates list */
+        ps_icon_path(path, sizeof path, tid);
+        if ((png = ps_read(path, RECENT_ICON_MAX, &n))) { reply_bytes(fd, "200 OK", "image/jpeg", "max-age=86400", png, n); free(png); return; }
     }
     if (!png) { reply(fd, "404 Not Found", "text/plain", "not found\n"); return; }
     reply_bytes(fd, "200 OK", "image/png", "max-age=86400", png, n);

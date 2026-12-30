@@ -1,4 +1,4 @@
-name: Update the New patches list
+name: Update the Patch updates list
 
 on:
   push:
@@ -22,16 +22,16 @@ jobs:
           ref: main
           fetch-depth: 0
 
-      - name: Write recent-patches.txt from the history of xml/
+      - name: Write recent-patches.txt and the icons from the history of xml/
         run: python3 tools/gen_recent.py
 
       - name: Commit if changed
         run: |
-          git add recent-patches.txt
+          git add recent-patches.txt recent-icons
           if ! git diff --cached --quiet; then
             git config user.name "github-actions"
             git config user.email "github-actions@users.noreply.github.com"
-            git commit -m "Update the New patches list"
+            git commit -m "Update the Patch updates list"
             git pull --rebase
             git push
           fi

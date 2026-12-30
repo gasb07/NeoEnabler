@@ -1,19 +1,26 @@
 #!/usr/bin/env python3
-"""Writes recent-patches.txt, the list behind the "New patches" bar of the panel, from the history of xml/.
+"""Writes recent-patches.txt, the list behind the "Patch updates" bar of the panel, from the history of xml/.
 
 One line per game, newest first, with tab separated fields: date, "game" (its first patches) or "patch" (new entries of
-a game that already had some), title IDs (comma separated), title, and the names of the new entries. A commit that only
-fixes or renames entries, or moves a game to another file, adds nothing. Needs the full history (fetch-depth: 0).
+a game that already had some), title IDs (comma separated) and title. A commit that only fixes or renames entries, or
+moves a game to another file, adds nothing. Needs the full history (fetch-depth: 0).
+
+recent-icons/<first title ID>.jpg is the icon of each game. NeoEnabler downloads it with the list, for games that are
+not installed. A game without one is listed with its first letter.
 
 Usage: gen_recent.py [output file]"""
 import re
 import subprocess
 import sys
+import urllib.request
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 MAX_GAMES = 12
+ICONS = ROOT / 'recent-icons'
+MAX_ICON = 64 * 1024   # RECENT_ICON_MAX in src/patch_sync.h
+STORE = 'https://store.playstation.com/store/api/chihiro/00_09_000/titlecontainer/{}/999/{}_00/image?w=128&h=128'
 
 
 def git(*args):
@@ -64,6 +71,28 @@ def names(files, game):
     return {n for f in same_game(files, game) for _, n in f[1]}
 
 
+def update_icons(ids):
+    """Downloads the missing icons and removes those of games that left the list."""
+    ICONS.mkdir(exist_ok=True)
+    for old in ICONS.glob('*.jpg'):
+        if old.stem not in ids:
+            old.unlink()
+    for tid in ids:
+        icon = ICONS / f'{tid}.jpg'
+        for country in ('US/en', 'GB/en', 'JP/ja', 'HK/en'):
+            if icon.exists():
+                break
+            try:
+                with urllib.request.urlopen(STORE.format(country, tid), timeout=15) as r:
+                    data = r.read(MAX_ICON + 1)
+            except OSError:
+                continue
+            if data.startswith(b'\xff\xd8\xff') and len(data) <= MAX_ICON:
+                icon.write_bytes(data)
+        if not icon.exists():
+            print(f'{tid}: no icon')
+
+
 def main():
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / 'recent-patches.txt'
     files, events = {}, []
@@ -103,15 +132,16 @@ def main():
         same_day = [e for e in events if e[0] == date and set(e[2][0]) & set(all_ids)]
         kind = 'game' if any(e[1] == 'game' for e in same_day) else kind
         added = set().union(*(e[3] for e in same_day))
-        shown = list(dict.fromkeys(re.sub(r' *\((PS4 Pro mode|for )[^)]*\)', '', n) for f in current for _, n in f[1] if n in added))
-        if not shown:                  # added and removed again
+        if not added & {n for f in current for _, n in f[1]}:   # added and removed again
             continue
         seen |= set(all_ids)
-        lines.append('\t'.join((date, kind, ','.join(dict.fromkeys(all_ids)), title(current[0]), ', '.join(shown))))
+        lines.append('\t'.join((date, kind, ','.join(dict.fromkeys(all_ids)), title(current[0]))))
         if len(lines) == MAX_GAMES:
             break
     text = '\n'.join(lines) + '\n' if lines else ''
     out.write_text(text, encoding='utf-8', newline='\n')
+    if len(sys.argv) < 2:
+        update_icons([line.split('\t')[2][:9] for line in lines])
     print(f'{out.name}: {len(lines)} games')
 
 

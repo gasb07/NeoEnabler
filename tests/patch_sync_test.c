@@ -32,7 +32,8 @@ static int write_file(const char *path, const void *data, size_t size) {
 static const char *repo_dir;
 static char *listing;
 static int fail_listing;
-static const char *fail_file, *recent_text;
+static const char *fail_file, *recent_text, *icon_data;
+static int icon_gets;
 static int downloads;
 
 static char *slurp(const char *path, size_t *len) {
@@ -62,6 +63,13 @@ static char *ps_get(const char *url, size_t *len) {
         if (!recent_text) return NULL;
         *len = strlen(recent_text);
         return strdup(recent_text);
+    }
+    if (strstr(url, "/recent-icons/")) {
+        icon_gets++;
+        assert(strstr(url, "main/recent-icons/CUSA02636.jpg"));
+        if (!icon_data) return NULL;
+        *len = strlen(icon_data);
+        return strdup(icon_data);
     }
     assert(!strncmp(url, PS_RAW_PREFIX, strlen(PS_RAW_PREFIX)));
     const char *name = strrchr(url, '/') + 1;
@@ -377,12 +385,19 @@ int main(int argc, char **argv) {
     assert(strstr(s, "Name=\"Regional entry\"") && count_of(s, n, "<Metadata") == 1 + count_of(g->xml, g->len, "<Metadata"));
     free(s);
 
-    /* "New patches" list: saved when valid and different; a failed or damaged download keeps the saved one. */
+    /* "Patch updates" list: saved when valid and different; a failed or damaged download keeps the saved one. */
     snprintf(cache_root, sizeof cache_root, "%s/cache", root);
-    recent_text = "2026-12-29\tgame\tCUSA02636\tUntil Dawn\tNative 4K\n";
+    recent_text = "2026-12-29\tgame\tCUSA02636\tUntil Dawn\n";
     patch_sync(&r); assert(r.recent_changed);
     s = get(cache_root, PS_RECENT_NAME, &n); assert(s && !strcmp(s, recent_text)); free(s);
-    patch_sync(&r); assert(!r.recent_changed);
+    patch_sync(&r); assert(!r.recent_changed && icon_gets == 2);
+    char icons[128]; snprintf(icons, sizeof icons, "%s/icons", cache_root);
+    icon_data = "<html>error</html>";                                              /* not an icon: ignored, asked for again */
+    patch_sync(&r); assert(!r.recent_changed && !get(icons, "CUSA02636.jpg", &n));
+    icon_data = "\xFF\xD8\xFF\xE0 icon";
+    patch_sync(&r); assert(r.recent_changed && !r.errors);
+    s = get(icons, "CUSA02636.jpg", &n); assert(s && !strcmp(s, icon_data)); free(s);
+    patch_sync(&r); assert(!r.recent_changed && icon_gets == 4);                    /* saved: not downloaded again */
     const char *kept = recent_text, *damaged[] = {NULL, "", "<html>error</html>"};
     for (int i = 0; i < 3; i++) {
         recent_text = damaged[i];
