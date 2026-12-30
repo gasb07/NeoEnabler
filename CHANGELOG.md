@@ -2,6 +2,8 @@
 
 ## 0.9.1
 
+Restart the console before you switch to this version, and do not load an older NeoEnabler first.
+
 ### Added
 
 - **Patch updates** at the top of the panel: the last 5 games that were added to NeoEnabler or got new patches. The arrows
