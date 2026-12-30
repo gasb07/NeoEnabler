@@ -64,10 +64,15 @@ def title(parsed):
     return re.sub(r' *\(CUSA\d{5}\)', '', parsed[1][0][0]) if parsed[1] else ''
 
 
+def title_key(parsed):
+    """Title used to compare games: without a note in parentheses at the end, such as the regions of the file."""
+    return re.sub(r' *\([^()]*\)$', '', title(parsed)).casefold()
+
+
 def same_game(files, game):
     """The files that share a title ID or the title with game."""
-    ids, name = set(game[0]), title(game).casefold()
-    return [f for f in files.values() if ids & set(f[0]) or (name and title(f).casefold() == name)]
+    ids, name = set(game[0]), title_key(game)
+    return [f for f in files.values() if ids & set(f[0]) or (name and title_key(f) == name)]
 
 
 def names(files, game):
@@ -156,7 +161,7 @@ def main():
         if not added & {n for f in current for _, n in f[1]}:   # added and removed again
             continue
         seen |= set(all_ids)
-        lines.append('\t'.join((date, kind, ','.join(dict.fromkeys(all_ids)), title(current[0]))))
+        lines.append('\t'.join((date, kind, ','.join(dict.fromkeys(all_ids)), min(map(title, current), key=len))))
         if len(lines) == MAX_GAMES:
             break
     text = '\n'.join(lines) + '\n' if lines else ''
