@@ -719,8 +719,8 @@ static const char *boost_text(int available, int enabled, int applied, int block
 }
 
 static void boost_tab(sbuf *b, const char *name, const char *path, int current, int enabled, int applied, int blocked) {
-    sb_printf(b, "<a class=boost href=%s%s>%s <span class='state %s'>%s</span></a>", path, current ? " aria-current=page" : "",
-              name, boost_class(1, enabled, blocked), boost_text(1, enabled, applied, blocked));
+    sb_printf(b, "<a class=boost href=%s%s>%s <span class='state %s' id=tab-%s>%s</span></a>", path, current ? " aria-current=page" : "",
+              name, boost_class(1, enabled, blocked), path + 1, boost_text(1, enabled, applied, blocked));
 }
 
 static void page_header(sbuf *b, const char *active) {
@@ -733,19 +733,50 @@ static void page_header(sbuf *b, const char *active) {
     sb_printf(b, "</nav><form method=post><button class=danger formaction=/quit>Quit</button></form></header>");
 }
 
-/* One boost in the status: its state, its clock (the one read while a game runs with it, the one it will use while it waits
-   for a game), and a button that turns it on or off. */
-static void boost_row(sbuf *b, const char *name, const char *which, const char *hid, int available, int enabled, int applied, int blocked,
-                      unsigned actual, unsigned target) {
-    unsigned mhz = !available || !enabled || blocked ? 0 : applied ? actual : target;
+/* What the status shows of one boost. mhz: the clock read while a game runs with it, the one it will use while it waits for
+   a game, 0 when there is nothing to show. */
+typedef struct { const char *name, *which; int available, enabled, applied, blocked; unsigned mhz; } boost_view;
+static boost_view boost_view_of(int is_gpu) {
+    boost_view v = is_gpu ? (boost_view){"GPU Boost", "gpu", gpu_available(), gpu.enabled, gpu.applied, gpu.blocked, 0}
+                          : (boost_view){"CPU Boost", "cpu", cpu_available(), cpu.enabled, cpu.applied, cpu.blocked, 0};
+    if (!v.available || !v.enabled || v.blocked) return v;
+    if (v.applied) v.mhz = is_gpu ? (gpu.reading_valid ? gpu.actual : 0) : cpu.reading_valid ? cpu.actual : 0;
+    else v.mhz = is_gpu ? gpu.target : CPU_DEFAULT_MHZ;   /* the CPU driver picks the fastest state whatever target is saved */
+    return v;
+}
+
+/* State, clock and a button that turns the boost on or off. */
+static void boost_row(sbuf *b, const char *hid, boost_view v) {
     sb_printf(b, "<form method=post class=row>%s<input type=hidden name=which value=%s><input type=hidden name=on value=%d>"
-                 "<span>%s <span class='state %s'>%s</span>", hid, which, !enabled, name,
-              boost_class(available, enabled, blocked), boost_text(available, enabled, applied, blocked));
-    if (mhz) sb_printf(b, " <small>%u MHz</small>", mhz);
-    sb_printf(b, "</span>");
-    if (available) sb_printf(b, " <button formaction=/boost/set>%s</button>", enabled ? "Turn off" : "Turn on");
+                 "<span>%s <span class='state %s' id=boost-%s>%s</span> <small id=boost-%s-mhz>", hid, v.which, !v.enabled, v.name,
+              boost_class(v.available, v.enabled, v.blocked), v.which, boost_text(v.available, v.enabled, v.applied, v.blocked), v.which);
+    if (v.mhz) sb_printf(b, "%u MHz", v.mhz);
+    sb_printf(b, "</small></span>");
+    if (v.available) sb_printf(b, " <button formaction=/boost/set>%s</button>", v.enabled ? "Turn off" : "Turn on");
     sb_printf(b, "</form>");
 }
+
+/* GET /boost/status: one line per boost, "which|class|state|MHz". */
+static void serve_boost_status(int fd) {
+    char body[160]; size_t n = 0;
+    for (int is_gpu = 1; is_gpu >= 0; is_gpu--) {
+        boost_view v = boost_view_of(is_gpu);
+        n += (size_t)snprintf(body + n, sizeof body - n, "%s|%s|%s|%u\n", v.which, boost_class(v.available, v.enabled, v.blocked),
+                              boost_text(v.available, v.enabled, v.applied, v.blocked), v.mhz);
+    }
+    reply(fd, "200 OK", "text/plain; charset=utf-8", body);
+}
+
+/* Keeps the state and clock of the boosts current in the status and in the tabs, every two seconds. Written for the browser
+   of older firmwares too. The clock is hidden while the manager does not answer. */
+static const char boost_script[] =
+    "<script>(function(){clearTimeout(window.neoBoostTimer);function el(i){return document.getElementById(i);}"
+    "function again(){window.neoBoostTimer=setTimeout(check,2000);}"
+    "function lost(){var i,m=['gpu','cpu'];for(i=0;i<2;i++)if(el('boost-'+m[i]+'-mhz'))el('boost-'+m[i]+'-mhz').textContent='';again();}"
+    "function check(){if(!el('boost-gpu'))return;var x=new XMLHttpRequest();x.open('GET','/boost/status?'+new Date().getTime());x.onerror=lost;"
+    "x.onload=function(){if(x.status!==200){lost();return;}var l=x.responseText.split('\\n'),i,k,f,e;for(i=0;i<l.length;i++){f=l[i].split('|');"
+    "if(f.length<4||!el('boost-'+f[0]))continue;for(k=0;k<2;k++){e=el((k?'tab-':'boost-')+f[0]);if(e){e.className='state '+f[1];e.textContent=f[2];}}"
+    "el('boost-'+f[0]+'-mhz').textContent=+f[3]?f[3]+' MHz':'';}again();};x.send();}again();})();</script>";
 
 /* Status, game patches update, logs and the advanced overrides. In the legacy panel the forms carry legacy=1, so the
    answer is the legacy page again. */
@@ -768,9 +799,8 @@ static void page_status(sbuf *b, int legacy) {
               memory.state == MB_8GIB ? "on" : "off",
               memory.state == MB_8GIB ? "enabled" : !fw_raw_version() ? "firmware unavailable" : !memory_supported() ? "not supported" : !mem_ok ? "unavailable" : "ready",
               hz120 == 1 ? "on" : "off", hz120 == 1 ? "enabled" : hz120 == 0 ? "ready" : "unavailable");
-    boost_row(b, "GPU Boost", "gpu", hid, gpu_available(), gpu.enabled, gpu.applied, gpu.blocked, gpu.reading_valid ? gpu.actual : 0, gpu.target);
-    boost_row(b, "CPU Boost", "cpu", hid, cpu_available(), cpu.enabled, cpu.applied, cpu.blocked, cpu.reading_valid ? cpu.actual : 0,
-              CPU_DEFAULT_MHZ);   /* the driver picks the fastest state whatever target is saved */
+    boost_row(b, hid, boost_view_of(1));
+    boost_row(b, hid, boost_view_of(0));
     sb_printf(b,
               "<p><small>GPU Boost and CPU Boost keep the console at a higher clock while a PS4 game runs. Pro mode, 8GB Mode and 120 Hz mode follow the enabled patches of each game. 8GB Mode and 120 Hz mode "
               "return to their original state when the game closes.</small></p><b>Game running</b><ul>%s</ul></div>"
@@ -799,6 +829,7 @@ static void page_status(sbuf *b, int legacy) {
               hid, !force_8gib, force_8gib && mem_ok ? "on" : "off",
               !force_8gib ? "off" : mem_ok ? "on" : "requested, not available", !force_8gib && !mem_ok ? " disabled" : "",
               force_8gib ? "Turn off" : "Turn on");
+    sb_printf(b, "%s", boost_script);
     /* While patches download: shows the result when it arrives, and reloads the games when patch files changed.
        Written for the browser of older firmwares too. */
     if (patches_busy())
@@ -2413,6 +2444,8 @@ int main(void) {
         } else if (!strcmp(method, "GET") && !strcmp(path, "/gpu/status")) {
             if (gpu_available()) serve_gpu_status(fd);
             else reply(fd, "404 Not Found", "text/plain", "not found\n");
+        } else if (!strcmp(method, "GET") && !strncmp(path, "/boost/status", 13)) {
+            serve_boost_status(fd);
         } else if (!strcmp(method, "GET") && !strcmp(path, "/cpu")) {
             if (cpu_available()) serve_cpu_page(fd, NULL);
             else serve_page(fd, "CPU clock control is not available on this console");

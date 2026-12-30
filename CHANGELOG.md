@@ -7,8 +7,8 @@
 - **Patch updates** at the top of the panel: the last 5 games that were added to NeoEnabler or got new patches. The arrows
   scroll to older updates and back. Select a game you have installed to open its patches. The list comes with the patch update.
 - **GPU Boost and CPU Boost in the status**, with their state, their clock and a button to turn each one on or off. The
-  clock is the current one while a game runs, and the one that will be used when no game is open. The panel for older
-  browsers now has these controls too.
+  clock is the current one while a game runs, and the one that will be used when no game is open. State and clock update
+  by themselves every two seconds. The panel for older browsers now has these controls too.
 
 ### Changed
 
