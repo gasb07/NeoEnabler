@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Patch>
+  <TitleID>
+    <ID>CUSA05531</ID>
+    <ID>CUSA05497</ID>
+    <ID>CUSA08116</ID>
+  </TitleID>
+  <Metadata Title="FINAL FANTASY XII THE ZODIAC AGE (EU, JP, Asia)" Name="1620p (PS4 Pro mode)" NeoRequires="pro" Note="Native 2880x1620 render in PS4 Pro mode instead of 2560x1440. Enable only one resolution entry. Requires NEO Enabler." Author="gasb07" PatchVer="1.0" AppVer="01.08" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="mask" Address="48 b8 00 0a 00 00 a0 05 00 00 48 8d 0d" Offset="0" Value="48b8400b000054060000" />
+    </PatchList>
+  </Metadata>
+  <Metadata Title="FINAL FANTASY XII THE ZODIAC AGE (EU, JP, Asia)" Name="1800p (PS4 Pro mode)" NeoRequires="pro" Note="Native 3200x1800 render in PS4 Pro mode instead of 2560x1440. Enable only one resolution entry. Requires NEO Enabler." Author="gasb07" PatchVer="1.0" AppVer="01.08" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="mask" Address="48 b8 00 0a 00 00 a0 05 00 00 48 8d 0d" Offset="0" Value="48b8800c000008070000" />
+    </PatchList>
+  </Metadata>
+  <Metadata Title="FINAL FANTASY XII THE ZODIAC AGE (EU, JP, Asia)" Name="Native 4K (PS4 Pro mode)" NeoRequires="pro" Note="Native 3840x2160 render in PS4 Pro mode instead of 2560x1440. Enable only one resolution entry. Requires NEO Enabler." Author="gasb07" PatchVer="1.0" AppVer="01.08" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="mask" Address="48 b8 00 0a 00 00 a0 05 00 00 48 8d 0d" Offset="0" Value="48b8000f000070080000" />
+    </PatchList>
+  </Metadata>
+</Patch>
