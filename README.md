@@ -194,6 +194,8 @@ Test results by game and firmware: [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md
 | Driveclub: 1440p resolution patch; 4K output with 1620p/1800p rendering | gasb07 | |
 | The Evil Within: 1440p, 1800p, Native 4K resolution patches; 4K requires 8 GiB mode | gasb07, zhouwenhao | |
 | The Evil Within 2: 1620p, 1800p, Native 4K resolution patches; 4K requires 8 GiB mode | gasb07 | |
+| Final Fantasy XII The Zodiac Age: 1620p, 1800p, Native 4K resolution patches | gasb07 | |
+| Final Fantasy XII The Zodiac Age: 60 FPS | [bigbanana23](https://github.com/bigbanana23) | [ps4-ffxii-60fps](https://github.com/bigbanana23/ps4-ffxii-60fps), MIT |
 | Final Fantasy XV: 1440p and 1944p resolution patches, 60 FPS High/Steady mode | [Criminal](https://github.com/TheaCriminal) | |
 | God of War III: 1440p, 1800p, Native 4K resolution patches, 120 FPS | ibraaaaa2792 (resolution sites: kvicken + cuesta4) | |
 | Gravity Rush Remastered: 1440p and 4K resolution patches, 120 FPS | [Criminal](https://github.com/TheaCriminal), [Junmin Lee](https://github.com/junminlee2004) | gasb07 Neo Findings |
@@ -246,5 +248,7 @@ the binary must be distributed under GPL-3.0.
 Third-party files keep their own licenses:
 
 - `src/dynlib.h`, `src/proc.h`: Apache-2.0 (ps-patch-system), compatible with GPL-3.0.
+- The Final Fantasy XII The Zodiac Age 60 FPS entry (`xml/FinalFantasyXII_CUSA05532.xml`): MIT, Copyright (c) 2026
+  bigbanana23. The license text is inside the entry.
 - The Bloodborne resolution code from shadps4-emu/ps4_cheats: the repository declares no license. It is included
   with attribution to its author.
