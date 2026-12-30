@@ -33,7 +33,7 @@ static const char *repo_dir;
 static char *listing;
 static int fail_listing;
 static const char *fail_file, *recent_text, *icon_data;
-static int icon_gets;
+static int icon_gets, list_gets;
 static int downloads;
 
 static char *slurp(const char *path, size_t *len) {
@@ -60,6 +60,7 @@ static char *ps_get(const char *url, size_t *len) {
         return strdup(listing);
     }
     if (!strcmp(url, PS_RECENT_URL)) {
+        list_gets++;
         if (!recent_text) return NULL;
         *len = strlen(recent_text);
         return strdup(recent_text);
@@ -387,21 +388,24 @@ int main(int argc, char **argv) {
 
     /* "Patch updates" list: saved when valid and different; a failed or damaged download keeps the saved one. */
     snprintf(cache_root, sizeof cache_root, "%s/cache", root);
+    static ps_recent_job rj;
     recent_text = "2026-12-29\tgame\tCUSA02636\tUntil Dawn\n";
-    patch_sync(&r); assert(r.recent_changed);
+    patch_sync(&r); assert(!list_gets && !icon_gets);                               /* the sync never waits for the bar */
+    ps_recent_fetch(&rj, 0); assert(!list_gets && !ps_recent_save(&rj));              /* no time left: no request */
+    ps_recent_fetch(&rj, 15); assert(!get(cache_root, PS_RECENT_NAME, &n));           /* the download saves nothing */
+    assert(ps_recent_save(&rj) && list_gets == 1 && icon_gets == 1);
     s = get(cache_root, PS_RECENT_NAME, &n); assert(s && !strcmp(s, recent_text)); free(s);
-    patch_sync(&r); assert(!r.recent_changed && icon_gets == 2);
     char icons[128]; snprintf(icons, sizeof icons, "%s/icons", cache_root);
     icon_data = "<html>error</html>";                                              /* not an icon: ignored, asked for again */
-    patch_sync(&r); assert(!r.recent_changed && !get(icons, "CUSA02636.jpg", &n));
+    ps_recent_fetch(&rj, 15); assert(!ps_recent_save(&rj) && !get(icons, "CUSA02636.jpg", &n));
     icon_data = "\xFF\xD8\xFF\xE0 icon";
-    patch_sync(&r); assert(r.recent_changed && !r.errors);
+    ps_recent_fetch(&rj, 15); assert(ps_recent_save(&rj));
     s = get(icons, "CUSA02636.jpg", &n); assert(s && !strcmp(s, icon_data)); free(s);
-    patch_sync(&r); assert(!r.recent_changed && icon_gets == 4);                    /* saved: not downloaded again */
+    ps_recent_fetch(&rj, 15); assert(!ps_recent_save(&rj) && icon_gets == 3);         /* saved: not downloaded again */
     const char *kept = recent_text, *damaged[] = {NULL, "", "<html>error</html>"};
     for (int i = 0; i < 3; i++) {
         recent_text = damaged[i];
-        patch_sync(&r); assert(!r.recent_changed && !r.errors);
+        ps_recent_fetch(&rj, 15); assert(!ps_recent_save(&rj));
         s = get(cache_root, PS_RECENT_NAME, &n); assert(s && !strcmp(s, kept)); free(s);
     }
 

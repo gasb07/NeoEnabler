@@ -58,4 +58,4 @@ static int recent_parse(const char *text, recent_game *out, int cap) {
     return n;
 }
 
-static int recent_has(const recent_game *g, const char *tid) { return strlen(tid) == 9 && strstr(g->ids, tid) != NULL; }
+static inline int recent_has(const recent_game *g, const char *tid) { return strlen(tid) == 9 && strstr(g->ids, tid) != NULL; }

@@ -802,8 +802,8 @@ static void page_status(sbuf *b, int legacy) {
                   "function check(){var e=document.getElementById('patches-state'),x=new XMLHttpRequest();if(!e)return;"
                   "x.open('GET','/patches/status?'+new Date().getTime());x.onerror=again;"
                   "x.onload=function(){if(x.status!==200)return;var t=x.responseText,n=t.indexOf('\\n'),s=t.substring(0,n);"
-                  "if(s==='busy')again();else if(s==='changed')window.location.replace('%s');"
-                  "else e.textContent=t.substring(n+1);};x.send();}again();})();</script>", legacy ? "/legacy" : "/");
+                  "if(s==='changed'){window.location.replace('%s');return;}"
+                  "e.textContent=t.substring(n+1);if(s==='busy')again();};x.send();}again();})();</script>", legacy ? "/legacy" : "/");
 }
 
 /* Set for a request of the legacy panel (its paths, or legacy=1 in the form): pages answer with the legacy panel. */
@@ -1611,8 +1611,51 @@ static void serve_logs_save(int fd) {
    many seconds to fail and the main loop has to answer the panel and the launch questions. Only the main loop changes
    the patch files, one repository file per pass (patches_tick), so it never competes with the panel for them. */
 static struct { int busy, merging, done; struct timespec start; ps_job job; } patch_run;
+/* Patch updates bar: list and icons, in a thread of its own once the patches are downloaded. The panel waits for it
+   PS_RECENT_SECONDS at most; a later result is still saved. */
+static struct { int running, waiting, done, changed; struct timespec start; ps_recent_job job; } recent_run;
 static int patches_drop_8gib(const char *only_tid);
-static int patches_busy(void) { return patch_run.busy; }
+static int patches_busy(void) { return patch_run.busy || recent_run.waiting; }
+
+static int thread_start(void *(*run)(void *)) {
+    pthread_t th; pthread_attr_t attr;
+    pthread_attr_init(&attr);
+    pthread_attr_setstacksize(&attr, 512 * 1024);      /* HTTPS runs on this stack */
+    int rc = pthread_create(&th, &attr, run, NULL);
+    pthread_attr_destroy(&attr);
+    if (!rc) pthread_detach(th);
+    return rc;
+}
+
+static void *recent_thread(void *arg) {
+    (void)arg;
+    ps_recent_fetch(&recent_run.job, PS_RECENT_SECONDS);
+    __atomic_store_n(&recent_run.done, 1, __ATOMIC_RELEASE);
+    return NULL;
+}
+
+static void recent_start(void) {
+    if (recent_run.running) return;                    /* still busy with the previous one */
+    clock_gettime(CLOCK_MONOTONIC, &recent_run.start);
+    recent_run.done = 0;
+    int rc = thread_start(recent_thread);
+    if (rc) { log_line("patches: Patch updates thread failed (%d)", rc); return; }
+    recent_run.running = recent_run.waiting = 1;
+}
+
+static void recent_tick(void) {
+    if (!recent_run.running) return;
+    if (__atomic_load_n(&recent_run.done, __ATOMIC_ACQUIRE)) {
+        recent_run.changed = ps_recent_save(&recent_run.job);
+        recent_run.running = recent_run.waiting = 0;
+        return;
+    }
+    struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t);
+    if (recent_run.waiting && t.tv_sec - recent_run.start.tv_sec >= PS_RECENT_SECONDS) {
+        recent_run.waiting = 0;
+        log_line("patches: Patch updates did not answer in %d s, the saved list stays", PS_RECENT_SECONDS);
+    }
+}
 
 static void *patches_thread(void *arg) {
     (void)arg;
@@ -1624,28 +1667,24 @@ static void *patches_thread(void *arg) {
 static void patches_update(void) {
     if (patch_run.busy) { log_line("patches: an update is already running"); return; }
     clock_gettime(CLOCK_MONOTONIC, &patch_run.start);
-    patch_run.busy = 1; patch_run.merging = 0; patch_run.done = 0;
+    patch_run.busy = 1; patch_run.merging = 0; patch_run.done = 0; recent_run.changed = 0;
     snprintf(patches_message, sizeof(patches_message), "Game patches: checking for updates");
-    pthread_t th; pthread_attr_t attr;
-    pthread_attr_init(&attr);
-    pthread_attr_setstacksize(&attr, 512 * 1024);      /* HTTPS runs on this stack */
-    int rc = pthread_create(&th, &attr, patches_thread, NULL);
-    pthread_attr_destroy(&attr);
+    int rc = thread_start(patches_thread);
     if (rc) {
         patch_run.busy = 0;
         snprintf(patches_message, sizeof(patches_message), "Game patches: update could not be started");
         log_line("patches: download thread failed (%d)", rc);
         notify(patches_message);
-        return;
     }
-    pthread_detach(th);
 }
 
 static void patches_tick(void) {
+    recent_tick();
     if (!patch_run.busy) return;
     if (!patch_run.merging) {
         if (!__atomic_load_n(&patch_run.done, __ATOMIC_ACQUIRE)) return;
         patch_run.merging = 1;
+        if (!patch_run.job.failed) recent_start();     /* nothing to wait for without internet */
     }
     if (ps_merge_step(&patch_run.job)) return;
     patch_run.busy = 0;
@@ -1662,11 +1701,11 @@ static void patches_finish(void) {
     while (patch_run.busy && patch_run.merging) patches_tick();
 }
 
-/* First line: busy, changed (patch files were written) or same. Then the message shown in the panel. */
+/* First line: busy, changed (patch files or the Patch updates bar) or same. Then the message shown in the panel. */
 static void serve_patches_status(int fd) {
     char body[320];
     const ps_result *r = &patch_run.job.r;
-    snprintf(body, sizeof body, "%s\n%s", patch_run.busy ? "busy" : r->files_updated || r->files_created || r->recent_changed ? "changed" : "same", patches_message);
+    snprintf(body, sizeof body, "%s\n%s", patches_busy() ? "busy" : r->files_updated || r->files_created || recent_run.changed ? "changed" : "same", patches_message);
     reply(fd, "200 OK", "text/plain; charset=utf-8", body);
 }
 

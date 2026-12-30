@@ -49,7 +49,6 @@
 typedef struct {
     int games, files_updated, files_created, files_unchanged, renamed, settings_moved, errors;
     int skipped;   /* repository files not downloaded because their SHA matches the cache */
-    int recent_changed;   /* a new "Patch updates" list was saved */
     char backup_dir[192];
     char message[256];
 } ps_result;
@@ -486,10 +485,11 @@ static char *ps_get(const char *url, size_t *len) {
             sceHttpSetResponseHeaderMaxSize(tmpl, 0x4000) < 0 || sceHttpsSetSslCallback(tmpl, ps_ssl_cb, NULL)) {
             log_line("patches: HTTP init failed"); tmpl = -1; return NULL;
         }
-        /* DNS lookups default to 30 s: with a router that has no internet the sync would stall that long */
-        sceHttpSetResolveTimeOut(tmpl, 7 * 1000 * 1000);
-        sceHttpSetConnectTimeOut(tmpl, 7 * 1000 * 1000);
-        sceHttpSetRecvTimeOut(tmpl, 7 * 1000 * 1000);
+        /* DNS lookups default to 30 s: with a router that has no internet the sync would stall that long.
+           The console tries a DNS lookup twice, so a server that never answers takes 10 s to fail. */
+        sceHttpSetResolveTimeOut(tmpl, 5 * 1000 * 1000);
+        sceHttpSetConnectTimeOut(tmpl, 5 * 1000 * 1000);
+        sceHttpSetRecvTimeOut(tmpl, 5 * 1000 * 1000);
     }
     int conn = sceHttpCreateConnectionWithURL(tmpl, url, 1), req = -1, status = 0, rc = -1;
     if (conn >= 0) req = sceHttpCreateRequestWithURL(conn, 0, url, 0);
@@ -530,8 +530,6 @@ typedef struct { char name[256]; char sha[41]; char *xml; size_t len; } ps_item;
 typedef struct {
     ps_item *items; int count, cap, next;
     int listed, ignored, failed, scanned, files;
-    char *recent; size_t recent_len;
-    struct { char tid[10]; char *jpg; size_t len; } icons[RECENT_MAX];
     ps_result r;
 } ps_job;
 
@@ -549,13 +547,9 @@ static ps_item *ps_job_add(ps_job *j) {
 
 static void ps_job_free(ps_job *j) {
     for (int i = 0; i < j->count; i++) free(j->items[i].xml);
-    free(j->items); free(j->recent);
-    for (int i = 0; i < RECENT_MAX; i++) { free(j->icons[i].jpg); j->icons[i].jpg = NULL; }
-    j->recent = NULL; j->items = NULL; j->count = j->cap = j->next = 0;
+    free(j->items);
+    j->items = NULL; j->count = j->cap = j->next = 0;
 }
-
-/* Icons of the listed games, for those that are not installed: <first title ID>.jpg */
-static void ps_icon_path(char *out, size_t cap, const char *tid) { snprintf(out, cap, "%.190s/icons/%.9s.jpg", PS_CACHE_DIR, tid); }
 
 /* Downloads the listing of the repository's xml/ folder and every file in it that the cache does not cover. */
 static void ps_fetch(ps_job *j) {
@@ -601,42 +595,6 @@ static void ps_fetch(ps_job *j) {
         it->xml = xml; it->len = len;
     }
     free(list);
-    j->recent = ps_get(PS_RECENT_URL, &j->recent_len);   /* optional: without it the panel keeps the previous list */
-    recent_game games[RECENT_MAX];
-    int n = j->recent ? recent_parse(j->recent, games, RECENT_MAX) : 0;
-    for (int i = 0; i < n; i++) {
-        char path[224], url[160];
-        snprintf(j->icons[i].tid, sizeof j->icons[i].tid, "%.9s", games[i].ids);
-        ps_icon_path(path, sizeof path, j->icons[i].tid);
-        if (!access(path, F_OK)) continue;
-        snprintf(url, sizeof url, PS_ICON_URL, j->icons[i].tid);
-        j->icons[i].jpg = ps_get(url, &j->icons[i].len);
-    }
-}
-
-static void ps_save_icons(ps_job *j) {
-    for (int i = 0; i < RECENT_MAX; i++) {
-        const unsigned char *p = (const unsigned char *)j->icons[i].jpg; size_t n = j->icons[i].len;
-        if (!p || n < 4 || n > RECENT_ICON_MAX || p[0] != 0xFF || p[1] != 0xD8 || p[2] != 0xFF) continue;
-        char dir[200], name[16];
-        snprintf(dir, sizeof dir, "%.190s/icons", PS_CACHE_DIR); snprintf(name, sizeof name, "%s.jpg", j->icons[i].tid);
-        if (ps_mkdirs(dir) || ps_write(dir, name, j->icons[i].jpg, n)) log_line("patches: saving icon %s failed (errno %d)", name, errno);
-        else j->r.recent_changed = 1;
-    }
-}
-
-/* Saves the downloaded "Patch updates" list when it is valid and differs from the saved one. */
-static void ps_save_recent(ps_job *j) {
-    recent_game first; size_t n = 0;
-    if (!j->recent || !recent_parse(j->recent, &first, 1)) return;
-    char path[224]; snprintf(path, sizeof path, "%.190s/%s", PS_CACHE_DIR, PS_RECENT_NAME);
-    char *old = ps_read(path, PS_MAX_FILE, &n);
-    int same = old && n == j->recent_len && !memcmp(old, j->recent, n);
-    free(old);
-    if (same) return;
-    if (ps_mkdirs(PS_CACHE_DIR) || ps_write(PS_CACHE_DIR, PS_RECENT_NAME, j->recent, j->recent_len))
-        log_line("patches: saving %s failed (errno %d)", path, errno);
-    else j->r.recent_changed = 1;
 }
 
 /* Merges the next downloaded file into the patch system files. Returns 1 while there is more to do; at 0 the job is
@@ -667,8 +625,6 @@ static int ps_merge_step(ps_job *j) {
         free(it->xml); it->xml = NULL;
         return 1;
     }
-    ps_save_recent(j);
-    ps_save_icons(j);
     ps_job_free(j);
     ps_cache_save();
     ps_move_settings(r, PS_DIR);
@@ -682,4 +638,64 @@ static int ps_merge_step(ps_job *j) {
                   r->files_unchanged + r->skipped, r->files_unchanged + r->skipped == 1 ? "" : "s", r->renamed ? ", same patches renamed" : "", r->errors ? ", errors in log" : "", changed && r->backup_dir[0] ? "\nBackup: " : "",
                   changed && r->backup_dir[0] ? r->backup_dir : "");
     return 0;
+}
+
+/* ---- "Patch updates" bar: its list and the icons of the listed games, apart from the patch sync so that they never
+   delay it. Same two parts: ps_recent_fetch in its own thread, ps_recent_save in the caller's. Whatever is missing
+   keeps the saved list, or the first letter of the game in place of its icon. ---- */
+#define PS_RECENT_SECONDS 15
+typedef struct {
+    char *list; size_t len;
+    struct { char tid[10]; char *jpg; size_t len; } icons[RECENT_MAX];
+} ps_recent_job;
+
+/* Icons for the games that are not installed: <first title ID>.jpg */
+static void ps_icon_path(char *out, size_t cap, const char *tid) { snprintf(out, cap, "%.190s/icons/%.9s.jpg", PS_CACHE_DIR, tid); }
+
+/* Starts no request once the given seconds have passed. */
+static void ps_recent_fetch(ps_recent_job *j, int seconds) {
+    struct timespec t0, t;
+    memset(j, 0, sizeof *j);
+    clock_gettime(CLOCK_MONOTONIC, &t0);
+    if (seconds <= 0 || !(j->list = ps_get(PS_RECENT_URL, &j->len))) return;
+    recent_game games[RECENT_MAX];
+    int n = recent_parse(j->list, games, RECENT_MAX);
+    for (int i = 0; i < n; i++) {
+        char path[224], url[160];
+        ps_icon_path(path, sizeof path, games[i].ids);
+        if (!access(path, F_OK)) continue;
+        clock_gettime(CLOCK_MONOTONIC, &t);
+        if (t.tv_sec - t0.tv_sec >= seconds) { log_line("patches: icons not finished in %d s, the rest at the next update", seconds); return; }
+        snprintf(j->icons[i].tid, sizeof j->icons[i].tid, "%.9s", games[i].ids);
+        snprintf(url, sizeof url, PS_ICON_URL, games[i].ids);
+        j->icons[i].jpg = ps_get(url, &j->icons[i].len);
+    }
+}
+
+/* Saves a valid list that differs from the saved one, and the icons. Returns 1 when something was saved. */
+static int ps_recent_save(ps_recent_job *j) {
+    recent_game first; size_t n = 0; int saved = 0;
+    if (j->list && recent_parse(j->list, &first, 1)) {
+        char path[224]; snprintf(path, sizeof path, "%.190s/%s", PS_CACHE_DIR, PS_RECENT_NAME);
+        char *old = ps_read(path, PS_MAX_FILE, &n);
+        if (!old || n != j->len || memcmp(old, j->list, n)) {
+            if (ps_mkdirs(PS_CACHE_DIR) || ps_write(PS_CACHE_DIR, PS_RECENT_NAME, j->list, j->len))
+                log_line("patches: saving %s failed (errno %d)", path, errno);
+            else saved = 1;
+        }
+        free(old);
+    }
+    for (int i = 0; i < RECENT_MAX; i++) {
+        const unsigned char *p = (const unsigned char *)j->icons[i].jpg; n = j->icons[i].len;
+        if (p && n >= 4 && n <= RECENT_ICON_MAX && p[0] == 0xFF && p[1] == 0xD8 && p[2] == 0xFF) {
+            char dir[200], name[16];
+            snprintf(dir, sizeof dir, "%.190s/icons", PS_CACHE_DIR); snprintf(name, sizeof name, "%.9s.jpg", j->icons[i].tid);
+            if (ps_mkdirs(dir) || ps_write(dir, name, j->icons[i].jpg, n)) log_line("patches: saving icon %s failed (errno %d)", name, errno);
+            else saved = 1;
+        }
+        free(j->icons[i].jpg);
+    }
+    free(j->list);
+    memset(j, 0, sizeof *j);
+    return saved;
 }
