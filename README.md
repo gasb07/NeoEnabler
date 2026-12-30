@@ -205,6 +205,7 @@ Test results by game and firmware: [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md
 | MediEvil: 1440p, 1800p, 120HZ, Native 4K patches | [Criminal](https://github.com/TheaCriminal) | |
 | METAL GEAR SOLID V: THE PHANTOM PAIN: 1440p, 1620p, 1800p, Native 4K, 4K checkerboard resolution patches | gasb07 | |
 | Middle-earth: Shadow of Mordor - Game of the Year Edition: 1440p, 1620p, 1800p, Native 4K resolution patches | gasb07 | |
+| Mirror's Edge Catalyst: 1440p, 1620p, 1800p, Native 4K resolution patches; 4K requires 8 GiB mode | gasb07 | |
 | Need for Speed: Rivals: 1440p and Native 4K resolution patches | gasb07 | |
 | NieR:Automata: 1440p, 1620p, 1800p resolution patches | gasb07 | |
 | NieR Replicant ver.1.22474487139...: 1440p, 1620p, 1800p, Native 4K resolution patches, 120 FPS, Disable Dynamic Resolution, Draw Distance & LOD presets | hanabiratachi | |
