@@ -11,6 +11,7 @@ and enable the patches: [Game patches](../README.md#game-patches).
 | Battlefield Hardline (01.09) | 1440p, 1620p, 1800p, 4K | |
 | Bayonetta (01.01) | 4k | Stock render is 1440p. VRR breaks cutscenes in this title |
 | Bloodborne (01.09) | 1440p, 1620p, 1800p, native 4K | 1800p and native 4K need 8GB Mode. **Tested on firmware 13.20 only.** |
+| Dark Souls II: Scholar of the First Sin (01.02) | 1440p, 1620p, 1800p, native 4K | Works without 8GB Mode, native 4K included. **Tested on firmware 13.20 only.** |
 | Dark Souls III: The Fire Fades Edition (01.03) | 1440p, 1620p, 1800p, native 4K | The game already runs in PS4 Pro mode. Native 4K needs 8GB Mode. **Tested on firmware 13.20 only.** |
 | DEVIL MAY CRY 4 Special Edition (1.02) | 1440p, Native 4K resolution patches, 120 FPS patch | |
 | Devil May Cry HD Collection (1.01) | 4K patches for all three games, 120 FPS patch for DMC3 | |

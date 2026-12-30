@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Patch>
+  <TitleID>
+    <ID>CUSA01760</ID>
+    <ID>CUSA01589</ID>
+    <ID>CUSA01713</ID>
+  </TitleID>
+  <Metadata Title="Dark Souls II: Scholar of the First Sin" Name="1440p (PS4 Pro mode)" NeoRequires="pro" Note="2560x1440 render and output in PS4 Pro mode instead of 1920x1080. Enable only one resolution entry. Requires NEO Enabler." Author="gasb07" PatchVer="1.0" AppVer="01.02" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="bytes" Address="0x23b0000" Value="83fe027509c7070d00000031c0c383fe047509c7070500000031c0c3e90fd1f0fe0000000000000000000000000000000000000000000000000000000000000085c0740f48b80000f00000000100e9527b80ffe9057e80ff00000000000000000000000000000000000000000000000000000000000000000000000000000000b8001800ff23470c81e6ff070000c1e20d81e200e0ff0009f209c289570c8b471483e01f83f80a750e814f1000000080c74708ffef0000c30000000000000000000000000000000000000000000000000000000000000000000000000000000041c74014000a0000e9031781ff" />
+      <Line Type="bytes" Address="0x1bb7b9d" Value="e99e847f00909090" />
+      <Line Type="bytes" Address="0x12b61e0" Value="e99b9e0f01" />
+      <Line Type="bytes" Address="0x1bb883c" Value="909090" />
+      <Line Type="bytes" Address="0x182c0e4" Value="be00000000" />
+      <Line Type="bytes" Address="0x12b6074" Value="0d00000000" />
+      <Line Type="bytes" Address="0x12a1dd2" Value="41804f0300" />
+      <Line Type="bytes" Address="0x12a0da0" Value="31f690" />
+      <Line Type="bytes" Address="0x12a0db7" Value="b800000000" />
+      <Line Type="bytes" Address="0x12a09a8" Value="41c7470400000000" />
+      <Line Type="bytes" Address="0x12a074d" Value="81ce00000000" />
+      <Line Type="bytes" Address="0x12a0817" Value="81ce00000000" />
+      <Line Type="bytes" Address="0x12a08f7" Value="81ce00000000" />
+      <Line Type="bytes" Address="0x12a0b4a" Value="81ce00000000" />
+      <Line Type="bytes" Address="0x12a0c27" Value="81ce00000000" />
+      <Line Type="bytes" Address="0x12a0cd7" Value="81ce00000000" />
+      <Line Type="bytes" Address="0x9edc9c" Value="c7832c010000000a0000" />
+      <Line Type="bytes" Address="0x9edca6" Value="c78330010000a0050000" />
+      <Line Type="bytes" Address="0x9ee3ca" Value="b8000a0000" />
+      <Line Type="bytes" Address="0x9ee3e0" Value="b8a0050000" />
+      <Line Type="bytes" Address="0x72cd90" Value="c7442408000a0000" />
+      <Line Type="bytes" Address="0x72cd98" Value="c744240ca0050000" />
+      <Line Type="bytes" Address="0x1827af2" Value="c74348000a0000" />
+      <Line Type="bytes" Address="0x1827af9" Value="c7434ca0050000" />
+      <Line Type="bytes" Address="0x1827c23" Value="c701000a0000" />
+      <Line Type="bytes" Address="0x1827c29" Value="c74104a0050000" />
+      <Line Type="bytes" Address="0x1cb42fc" Value="000a0000a0050000" />
+      <Line Type="bytes" Address="0x9ee209" Value="c7458400000070" />
+      <Line Type="bytes" Address="0x1bb7f18" Value="e8c3817f00" />
+    </PatchList>
+  </Metadata>
+  <Metadata Title="Dark Souls II: Scholar of the First Sin" Name="1620p (PS4 Pro mode)" NeoRequires="pro" Note="2880x1620 render and output in PS4 Pro mode instead of 1920x1080. Enable only one resolution entry. Requires NEO Enabler." Author="gasb07" PatchVer="1.0" AppVer="01.02" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="bytes" Address="0x23b0000" Value="83fe027509c7070d00000031c0c383fe047509c7070500000031c0c3e90fd1f0fe0000000000000000000000000000000000000000000000000000000000000085c0740f48b800002b0100000100e9527b80ffe9057e80ff00000000000000000000000000000000000000000000000000000000000000000000000000000000b8001800ff23470c81e6ff070000c1e20d81e200e0ff0009f209c289570c8b471483e01f83f80a7515814f1000000080c74708ff2a0100c747046f01f016c300000000000000000000000000000000000000000000000000000000000000000041c74014800b0000e9031781ff" />
+      <Line Type="bytes" Address="0x1bb7b9d" Value="e99e847f00909090" />
+      <Line Type="bytes" Address="0x12b61e0" Value="e99b9e0f01" />
+      <Line Type="bytes" Address="0x1bb883c" Value="909090" />
+      <Line Type="bytes" Address="0x182c0e4" Value="be00000000" />
+      <Line Type="bytes" Address="0x12b6074" Value="0d00000000" />
+      <Line Type="bytes" Address="0x12a1dd2" Value="41804f0300" />
+      <Line Type="bytes" Address="0x12a0da0" Value="31f690" />
+      <Line Type="bytes" Address="0x12a0db7" Value="b800000000" />
+      <Line Type="bytes" Address="0x12a09a8" Value="41c7470400000000" />
+      <Line Type="bytes" Address="0x12a074d" Value="81ce00000000" />
+      <Line Type="bytes" Address="0x12a0817" Value="81ce00000000" />
+      <Line Type="bytes" Address="0x12a08f7" Value="81ce00000000" />
+      <Line Type="bytes" Address="0x12a0b4a" Value="81ce00000000" />
+      <Line Type="bytes" Address="0x12a0c27" Value="81ce00000000" />
+      <Line Type="bytes" Address="0x12a0cd7" Value="81ce00000000" />
+      <Line Type="bytes" Address="0x9edc9c" Value="c7832c010000400b0000" />
+      <Line Type="bytes" Address="0x9edca6" Value="c7833001000054060000" />
+      <Line Type="bytes" Address="0x9ee3ca" Value="b8400b0000" />
+      <Line Type="bytes" Address="0x9ee3e0" Value="b854060000" />
+      <Line Type="bytes" Address="0x72cd90" Value="c7442408400b0000" />
+      <Line Type="bytes" Address="0x72cd98" Value="c744240c54060000" />
+      <Line Type="bytes" Address="0x1827af2" Value="c74348400b0000" />
+      <Line Type="bytes" Address="0x1827af9" Value="c7434c54060000" />
+      <Line Type="bytes" Address="0x1827c23" Value="c701400b0000" />
+      <Line Type="bytes" Address="0x1827c29" Value="c7410454060000" />
+      <Line Type="bytes" Address="0x1cb42fc" Value="400b000054060000" />
+      <Line Type="bytes" Address="0x9ee209" Value="c7458400000078" />
+      <Line Type="bytes" Address="0x1bb7f18" Value="e8c3817f00" />
+    </PatchList>
+  </Metadata>
+  <Metadata Title="Dark Souls II: Scholar of the First Sin" Name="1800p (PS4 Pro mode)" NeoRequires="pro" Note="3200x1800 render and output in PS4 Pro mode instead of 1920x1080. Enable only one resolution entry. Requires NEO Enabler." Author="gasb07" PatchVer="1.0" AppVer="01.02" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="bytes" Address="0x23b0000" Value="83fe027509c7070d00000031c0c383fe047509c7070500000031c0c3e90fd1f0fe0000000000000000000000000000000000000000000000000000000000000085c0740f48b80000770100000100e9527b80ffe9057e80ff00000000000000000000000000000000000000000000000000000000000000000000000000000000b8001800ff23470c81e6ff070000c1e20d81e200e0ff0009f209c289570c8b471483e01f83f80a750e814f1000000080c74708ff760100c30000000000000000000000000000000000000000000000000000000000000000000000000000000041c74014800c0000e9031781ff" />
+      <Line Type="bytes" Address="0x1bb7b9d" Value="e99e847f00909090" />
+      <Line Type="bytes" Address="0x12b61e0" Value="e99b9e0f01" />
+      <Line Type="bytes" Address="0x1bb883c" Value="909090" />
+      <Line Type="bytes" Address="0x182c0e4" Value="be00000000" />
+      <Line Type="bytes" Address="0x12b6074" Value="0d00000000" />
+      <Line Type="bytes" Address="0x12a1dd2" Value="41804f0300" />
+      <Line Type="bytes" Address="0x12a0da0" Value="31f690" />
+      <Line Type="bytes" Address="0x12a0db7" Value="b800000000" />
+      <Line Type="bytes" Address="0x12a09a8" Value="41c7470400000000" />
+      <Line Type="bytes" Address="0x12a074d" Value="81ce00000000" />
+      <Line Type="bytes" Address="0x12a0817" Value="81ce00000000" />
+      <Line Type="bytes" Address="0x12a08f7" Value="81ce00000000" />
+      <Line Type="bytes" Address="0x12a0b4a" Value="81ce00000000" />
+      <Line Type="bytes" Address="0x12a0c27" Value="81ce00000000" />
+      <Line Type="bytes" Address="0x12a0cd7" Value="81ce00000000" />
+      <Line Type="bytes" Address="0x9edc9c" Value="c7832c010000800c0000" />
+      <Line Type="bytes" Address="0x9edca6" Value="c7833001000008070000" />
+      <Line Type="bytes" Address="0x9ee3ca" Value="b8800c0000" />
+      <Line Type="bytes" Address="0x9ee3e0" Value="b808070000" />
+      <Line Type="bytes" Address="0x72cd90" Value="c7442408800c0000" />
+      <Line Type="bytes" Address="0x72cd98" Value="c744240c08070000" />
+      <Line Type="bytes" Address="0x1827af2" Value="c74348800c0000" />
+      <Line Type="bytes" Address="0x1827af9" Value="c7434c08070000" />
+      <Line Type="bytes" Address="0x1827c23" Value="c701800c0000" />
+      <Line Type="bytes" Address="0x1827c29" Value="c7410408070000" />
+      <Line Type="bytes" Address="0x1cb42fc" Value="800c000008070000" />
+      <Line Type="bytes" Address="0x9ee209" Value="c7458400000088" />
+      <Line Type="bytes" Address="0x1bb7f18" Value="e8c3817f00" />
+    </PatchList>
+  </Metadata>
+  <Metadata Title="Dark Souls II: Scholar of the First Sin" Name="Native 4K (PS4 Pro mode)" NeoRequires="pro" Note="3840x2160 render and output in PS4 Pro mode instead of 1920x1080. Enable only one resolution entry. Requires NEO Enabler." Author="gasb07" PatchVer="1.0" AppVer="01.02" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="bytes" Address="0x23b0000" Value="83fe027509c7070d00000031c0c383fe047509c7070500000031c0c3e90fd1f0fe0000000000000000000000000000000000000000000000000000000000000085c0740f48b80000fe0100000100e9527b80ffe9057e80ff00000000000000000000000000000000000000000000000000000000000000000000000000000000b8001800ff23470c81e6ff070000c1e20d81e200e0ff0009f209c289570c8b471483e01f83f80a750e814f1000000080c74708fffd0100c30000000000000000000000000000000000000000000000000000000000000000000000000000000041c74014000f0000e9031781ff" />
+      <Line Type="bytes" Address="0x1bb7b9d" Value="e99e847f00909090" />
+      <Line Type="bytes" Address="0x12b61e0" Value="e99b9e0f01" />
+      <Line Type="bytes" Address="0x1bb883c" Value="909090" />
+      <Line Type="bytes" Address="0x182c0e4" Value="be00000000" />
+      <Line Type="bytes" Address="0x12b6074" Value="0d00000000" />
+      <Line Type="bytes" Address="0x12a1dd2" Value="41804f0300" />
+      <Line Type="bytes" Address="0x12a0da0" Value="31f690" />
+      <Line Type="bytes" Address="0x12a0db7" Value="b800000000" />
+      <Line Type="bytes" Address="0x12a09a8" Value="41c7470400000000" />
+      <Line Type="bytes" Address="0x12a074d" Value="81ce00000000" />
+      <Line Type="bytes" Address="0x12a0817" Value="81ce00000000" />
+      <Line Type="bytes" Address="0x12a08f7" Value="81ce00000000" />
+      <Line Type="bytes" Address="0x12a0b4a" Value="81ce00000000" />
+      <Line Type="bytes" Address="0x12a0c27" Value="81ce00000000" />
+      <Line Type="bytes" Address="0x12a0cd7" Value="81ce00000000" />
+      <Line Type="bytes" Address="0x9edc9c" Value="c7832c010000000f0000" />
+      <Line Type="bytes" Address="0x9edca6" Value="c7833001000070080000" />
+      <Line Type="bytes" Address="0x9ee3ca" Value="b8000f0000" />
+      <Line Type="bytes" Address="0x9ee3e0" Value="b870080000" />
+      <Line Type="bytes" Address="0x72cd90" Value="c7442408000f0000" />
+      <Line Type="bytes" Address="0x72cd98" Value="c744240c70080000" />
+      <Line Type="bytes" Address="0x1827af2" Value="c74348000f0000" />
+      <Line Type="bytes" Address="0x1827af9" Value="c7434c70080000" />
+      <Line Type="bytes" Address="0x1827c23" Value="c701000f0000" />
+      <Line Type="bytes" Address="0x1827c29" Value="c7410470080000" />
+      <Line Type="bytes" Address="0x1cb42fc" Value="000f000070080000" />
+      <Line Type="bytes" Address="0x9ee209" Value="c74584000000a0" />
+      <Line Type="bytes" Address="0x1bb7f18" Value="e8c3817f00" />
+    </PatchList>
+  </Metadata>
+</Patch>
