@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Writes recent-patches.txt, the list behind the "Patch updates" bar of the panel, from the history of xml/.
 
-One line per game, newest first, with tab separated fields: date, "game" (its first patches) or "patch" (new entries of
+One line per game, newest first, with tab separated fields: date (when the entries were written, not merged), "game" (its first patches) or "patch" (new entries of
 a game that already had some), title IDs (comma separated) and title. A commit that only fixes or renames entries, or
 moves a game to another file, adds nothing. Needs the full history (fetch-depth: 0).
 
@@ -34,6 +34,10 @@ def blobs(names):
     out, at = {}, 0
     for name in names:
         end = data.index(b'\n', at)
+        if data[at:end].endswith(b' missing'):
+            out[name] = b''
+            at = end + 1
+            continue
         size = int(data[at:end].split()[-1])
         out[name] = data[end + 1:end + 1 + size]
         at = end + 1 + size + 1
@@ -93,14 +97,30 @@ def update_icons(ids):
             print(f'{tid}: no icon')
 
 
+def written(merge, path, added, date):
+    """Date of the last commit brought by a merge that added one of these entries to the file; else the merge date."""
+    log = git('log', '--no-merges', '--format=%H %as', f'{merge}^1..{merge}', '--', path).decode().split('\n')
+    commits = [line.split() for line in log if line]
+    content = blobs([f'{c}{parent}:{path}' for c, _ in commits for parent in ('', '^')])
+    dates = []
+    for c, day in commits:
+        new, old = ({n for _, n in (parse(content[f'{c}{parent}:{path}']) or ((), ()))[1]} for parent in ('', '^'))
+        if (new - old) & added:
+            dates.append(day)
+    return max(dates, default=date)
+
+
 def main():
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / 'recent-patches.txt'
     files, events = {}, []
-    log = git('log', '--first-parent', '-m', '--reverse', '--no-renames', '--name-status', '--format=@%H %cs', '--', 'xml')
-    commits = []
+    log = git('log', '--first-parent', '-m', '--reverse', '--no-renames', '--name-status', '--format=@%H %as %P', '--', 'xml')
+    commits, merges = [], set()
     for line in log.decode().splitlines():
         if line.startswith('@'):
-            commits.append((*line[1:].split(' '), []))
+            commit, date, *parents = line[1:].split()
+            if len(parents) > 1:
+                merges.add(commit)
+            commits.append((commit, date, []))
         elif line.strip():
             status, path = line.split('\t', 1)
             if path.endswith('.xml'):
@@ -119,10 +139,11 @@ def main():
         for path in touched:
             game = files[path]
             old, new = names(before, game), names(files, game)
-            if not old and new:
-                events.append((date, 'game', game, new))
-            elif len(new) > len(old):  # the same number of entries under other names is a rename
-                events.append((date, 'patch', game, new - old))
+            kind = 'game' if not old else 'patch'
+            if len(new) > len(old):    # the same number of entries under other names is a rename
+                day = written(commit, path, new - old, date) if commit in merges else date
+                events.append((day, kind, game, new - old))
+    events.sort(key=lambda e: e[0])
     lines, seen = [], set()
     for date, kind, game, added in reversed(events):
         current = same_game(files, game)
