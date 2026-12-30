@@ -2,6 +2,21 @@
 
 ## 0.9.1
 
+### Added
+
+- **New patches bar** at the top of the panel, with the latest games added to NeoEnabler and the games that got new
+  patches. Select a game you have installed to open its patches. The list comes with the patch update.
+- **GPU Boost and CPU Boost in the status**, with their state, the clock while a game runs and a button to turn each one
+  on or off. The panel for older browsers now has these controls too.
+
+### Changed
+
+- **GPU Boost and CPU Boost are now on by default** on firmware 13.20 and 13.60, the versions they work on. The first
+  time you open this version it turns both on, also if you had them off, and shows a notice on the screen. If you turn
+  one off after that, it stays off.
+- The GPU clock and CPU clock tabs are now called GPU Boost and CPU Boost, and show whether each one is on.
+- Boost choices are saved right away, so the Save Settings button is gone.
+
 ### Fixed
 
 - **The panel opens right away without internet.** At startup, the panel did not answer until the patch update finished,
