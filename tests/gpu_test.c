@@ -81,8 +81,15 @@ int main(void){
  const char*bad[]={"mhz=2400","mhz=2200&mhz=1800","mhz=22000","mhz=2200x","mhz=-1","mhz=%32%33%35%30","mhz=","mhz=999999999999999999999","mhz=2349"};
  for(unsigned i=0;i<sizeof bad/sizeof*bad;i++)assert(gpu_form_mhz(bad[i],&mhz)==-1);
  assert(gpu_form_mhz("other=2200",&mhz)==0);
- neo_settings c;assert(neo_settings_parse("gpu_clock_enabled=1\ngpu_clock_mhz=2400\n",&c)<0&&!c.gpu_enabled);assert(!neo_settings_parse("neo=0\nmemory_8gib=1\n",&c));
- assert(!c.neo&&c.memory&&!c.gpu_enabled&&c.gpu_mhz==2200);
+ neo_settings c;assert(neo_settings_parse("gpu_clock_enabled=1\ngpu_clock_mhz=2400\n",&c)<0&&!c.gpu_enabled);assert(!neo_settings_parse("neo=0\nmemory_8gib=1\nboost_default=1\n",&c));
+ assert(!c.neo&&c.memory&&!c.gpu_enabled&&!c.cpu_enabled&&c.gpu_mhz==2200);
+ /* Boosts on by default: a new install or a file of an older version turns both on and keeps the saved GPU target; a
+  * file that has the mark keeps the user's choice, also after a save. */
+ assert(!neo_settings_parse("",&c)&&c.gpu_enabled&&c.cpu_enabled&&!c.boost_default&&c.gpu_mhz==GPU_DEFAULT_MHZ&&c.cpu_mhz==CPU_DEFAULT_MHZ);
+ assert(!neo_settings_parse("force_neo=1\ngpu_clock_enabled=0\ngpu_clock_mhz=2000\ncpu_clock_enabled=0\n",&c)&&c.gpu_enabled&&c.cpu_enabled&&c.gpu_mhz==2000&&c.force_neo);
+ {char kept[256];c.boost_default=1;c.gpu_enabled=0;assert(neo_settings_format(&c,kept,sizeof kept)>0);
+  assert(!neo_settings_parse(kept,&c)&&c.boost_default&&!c.gpu_enabled&&c.cpu_enabled&&c.gpu_mhz==2000);
+  c.boost_default=0;assert(neo_settings_format(&c,kept,sizeof kept)>0&&!strstr(kept,"boost_default"));}
  assert(!neo_settings_parse("neo=1\nmemory_8gib=1\ngpu_clock_enabled=1\ngpu_clock_mhz=2200\n",&c));
  char text[128];assert(neo_settings_format(&c,text,sizeof text)>0);
  FILE*f=tmpfile();assert(f&&fputs(text,f)>=0&&!fflush(f));rewind(f);

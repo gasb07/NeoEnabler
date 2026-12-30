@@ -39,7 +39,7 @@ static void log_line(const char *fmt, ...);
 #include "log_mirror.h"
 
 #define PORT 8765
-#define VERSION "NeoEnabler 0.9.0"
+#define VERSION "NeoEnabler 0.9.1"
 typedef struct {
     uint32_t app_id; uint64_t unknown1; char title_id[10]; uint32_t apptype; char unknown2[8];
     uint32_t attribute; /* param.sfo ATTRIBUTE as launched, including the hook change */
@@ -233,14 +233,20 @@ static void console_detect_model(void) {
 
 /* Advanced overrides: Pro mode for every PS4 game, and 8 GiB kept on. */
 static int force_neo, force_8gib;
+/* The saved settings already know that the boosts are on by default (see settings.h), so "off" is the user's choice. */
+static int boost_default_done;
+static int settings_save(void);
 
 static void settings_load(void) {
-    FILE *f = fopen(SETTINGS_PATH, "rb");
-    if (!f) return;
     char buf[1024] = {0};
-    size_t used = fread(buf, 1, sizeof(buf) - 1, f);
-    if (ferror(f) || !feof(f)) { fclose(f); log_line("settings: unreadable or oversized file ignored"); return; }
-    if (used) {
+    FILE *f = fopen(SETTINGS_PATH, "rb");
+    if (f) {
+        size_t used = fread(buf, 1, sizeof(buf) - 1, f);
+        int bad = ferror(f) || !feof(f) || strlen(buf) != used;
+        fclose(f);
+        if (bad) { log_line("settings: unreadable or oversized file ignored"); return; }
+    } else if (errno != ENOENT) { log_line("settings: cannot open the file (errno %d), ignored", errno); return; }
+    {
         neo_settings cfg;
         if (neo_settings_parse(buf, &cfg)) log_line("settings: invalid GPU or CPU clock values; boost disabled for the invalid one");
         force_neo = cfg.force_neo;
@@ -253,14 +259,20 @@ static void settings_load(void) {
             log_line("settings: force_8gib=1 ignored, 8GB Mode is not supported on firmware %x.%02x",
                      (fw_raw_version() >> 24) & 0xff, (fw_raw_version() >> 16) & 0xff);
         if (cfg.memory && !cfg.force_8gib) log_line("settings: memory_8gib=1 of an older version ignored; 8GB Mode now follows the game patches");
+        boost_default_done = cfg.boost_default;
+        if (!boost_default_done && (gpu.enabled || cpu.enabled)) {   /* nothing is on without a supported firmware */
+            boost_default_done = 1;
+            int saved = !settings_save();
+            log_line("settings: GPU and CPU Boost turned on by default (gpu %d, cpu %d)%s", gpu.enabled, cpu.enabled, saved ? "" : " (settings not saved)");
+            notify("NeoEnabler: GPU Boost and CPU Boost are now on by default for PS4 games. You can turn them off in the panel.");
+        }
     }
-    fclose(f);
 }
 
 static int settings_save(void) {
     neo_settings cfg = {.neo = 1, .memory = force_8gib, .gpu_enabled = gpu.enabled, .gpu_mhz = gpu.target,
                         .cpu_enabled = cpu.enabled, .cpu_mhz = cpu.target,
-                        .force_neo = force_neo, .force_8gib = force_8gib};
+                        .force_neo = force_neo, .force_8gib = force_8gib, .boost_default = boost_default_done};
     char buf[256]; int n = neo_settings_format(&cfg, buf, sizeof(buf));
     if (n < 0 || write_file(SETTINGS_PATH ".tmp", buf, (size_t)n)) return -1;
     return rename(SETTINGS_PATH ".tmp", SETTINGS_PATH);
@@ -567,6 +579,12 @@ static int gpu_game_pid(void) {
 }
 
 /* Restore both clocks; both are always attempted. Nonzero when either failed. */
+/* The boosts are on by default, so turning one off has to last: every change made in the panel is saved. */
+static void boost_save(void) {
+    boost_default_done = 1;
+    if (settings_save()) log_line("settings: boost choice not saved (errno %d)", errno);
+}
+
 static int clocks_restore(void) {
     int pid = gpu_game_pid(); int g = gpu_request(0, gpu.target, pid);
     int c = cpu_request(0, cpu.target, pid);
@@ -660,7 +678,9 @@ static const char page_head[] =
     ".tag{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:600;"
     "color:var(--amber);border:1px solid rgba(242,189,93,.45);vertical-align:1px}"
     ".state{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600;background:var(--surface-2)}"
-    ".on{background:rgba(82,211,154,.18);color:var(--green)}.off{color:var(--muted)}"
+    ".on{background:rgba(82,211,154,.18);color:var(--green)}.off{color:var(--muted)}.unk{color:var(--amber)}"
+    "nav a.boost{display:flex;align-items:center;gap:8px;color:var(--text);font-weight:600}nav .state{padding:1px 8px;font-size:11px}"
+    ".row{display:flex;align-items:center;gap:8px;margin-top:6px}.row button{margin:0 0 0 auto;padding:3px 10px;font-size:12px}"
     "button{font:inherit;color:var(--text);background:var(--surface-2);border:1px solid var(--line);border-radius:10px;"
     "padding:7px 13px;margin:8px 8px 0 0;cursor:pointer}button:hover{border-color:var(--blue)}button:disabled{opacity:.45;cursor:default}"
     "button.danger{background:#3a1f1d;border-color:#5c2c28}"
@@ -680,17 +700,37 @@ static const char page_head[] =
 /* v4 hook still in ShellCore (forces NEO regardless of this manager's hook). */
 static int v4_active(const shell_t *s) { return s->pid > 0 && s->frame && v4_state(s->pid, s->frame) == V4_PRESENT; }
 
+/* Boost state for the tabs and the status: "active" while a game runs with it, "on" when it waits for one. */
+static const char *boost_class(int available, int enabled, int blocked) { return !available ? "off" : blocked ? "unk" : enabled ? "on" : "off"; }
+static const char *boost_text(int available, int enabled, int applied, int blocked) {
+    return !available ? "unavailable" : blocked ? "stopped" : !enabled ? "off" : applied ? "active" : "on";
+}
+
+static void boost_tab(sbuf *b, const char *name, const char *path, int current, int enabled, int applied, int blocked) {
+    sb_printf(b, "<a class=boost href=%s%s>%s <span class='state %s'>%s</span></a>", path, current ? " aria-current=page" : "",
+              name, boost_class(1, enabled, blocked), boost_text(1, enabled, applied, blocked));
+}
+
 static void page_header(sbuf *b, const char *active) {
     uint32_t fw_raw = fw_raw_version();
     sb_printf(b, "%s<header><div class=brand><div class=mark>N</div><h1>NeoEnabler <small>FW %x.%02x</small></h1></div>"
-              "<nav aria-label='Pages'><a href=/%s>Games</a>%s%s%s%s%s%s</nav>"
-              "<form method=post><button class=danger formaction=/quit>Quit</button></form></header>",
-              page_head, (fw_raw >> 24) & 0xff, (fw_raw >> 16) & 0xff,
-              !strcmp(active, "games") ? " aria-current=page" : "",
-              gpu_available() ? "<a href=/gpu" : "", gpu_available() && !strcmp(active, "gpu") ? " aria-current=page" : "",
-              gpu_available() ? ">GPU clock</a>" : "",
-              cpu_available() ? "<a href=/cpu" : "", cpu_available() && !strcmp(active, "cpu") ? " aria-current=page" : "",
-              cpu_available() ? ">CPU clock</a>" : "");
+              "<nav aria-label='Pages'><a href=/%s>Games</a>",
+              page_head, (fw_raw >> 24) & 0xff, (fw_raw >> 16) & 0xff, !strcmp(active, "games") ? " aria-current=page" : "");
+    if (gpu_available()) boost_tab(b, "GPU Boost", "/gpu", !strcmp(active, "gpu"), gpu.enabled, gpu.applied, gpu.blocked);
+    if (cpu_available()) boost_tab(b, "CPU Boost", "/cpu", !strcmp(active, "cpu"), cpu.enabled, cpu.applied, cpu.blocked);
+    sb_printf(b, "</nav><form method=post><button class=danger formaction=/quit>Quit</button></form></header>");
+}
+
+/* One boost in the status: its state, the clock it reads while it is active, and a button that turns it on or off. */
+static void boost_row(sbuf *b, const char *name, const char *which, const char *hid, int available, int enabled, int applied, int blocked,
+                      unsigned mhz) {
+    sb_printf(b, "<form method=post class=row>%s<input type=hidden name=which value=%s><input type=hidden name=on value=%d>"
+                 "<span>%s <span class='state %s'>%s</span>", hid, which, !enabled, name,
+              boost_class(available, enabled, blocked), boost_text(available, enabled, applied, blocked));
+    if (available && applied && !blocked && mhz) sb_printf(b, " <small>%u MHz</small>", mhz);
+    sb_printf(b, "</span>");
+    if (available) sb_printf(b, " <button formaction=/boost/set>%s</button>", enabled ? "Turn off" : "Turn on");
+    sb_printf(b, "</form>");
 }
 
 /* Status, game patches update, logs and the advanced overrides. In the legacy panel the forms carry legacy=1, so the
@@ -708,8 +748,16 @@ static void page_status(sbuf *b, int legacy) {
               "<div class=card><h2>Status</h2>"
               "<div>PS4 Pro mode <span class='state %s'>%s</span></div>"
               "<div style='margin-top:6px'>8GB Mode <span class='state %s'>%s</span></div>"
-              "<div style='margin-top:6px'>120 Hz mode <span class='state %s'>%s</span></div>"
-              "<p><small>Pro mode, 8GB Mode and 120 Hz mode follow the enabled patches of each game. 8GB Mode and 120 Hz mode "
+              "<div style='margin-top:6px'>120 Hz mode <span class='state %s'>%s</span></div>",
+              st == HOOK_ON && running_pro == 1 ? "on" : "off",
+              st != HOOK_ON ? state_text(st) : running_pro == 1 ? "enabled" : running_pro == 0 ? "disabled" : "ready",
+              memory.state == MB_8GIB ? "on" : "off",
+              memory.state == MB_8GIB ? "enabled" : !fw_raw_version() ? "firmware unavailable" : !memory_supported() ? "not supported" : !mem_ok ? "unavailable" : "ready",
+              hz120 == 1 ? "on" : "off", hz120 == 1 ? "enabled" : hz120 == 0 ? "ready" : "unavailable");
+    boost_row(b, "GPU Boost", "gpu", hid, gpu_available(), gpu.enabled, gpu.applied, gpu.blocked, gpu.reading_valid ? gpu.actual : 0);
+    boost_row(b, "CPU Boost", "cpu", hid, cpu_available(), cpu.enabled, cpu.applied, cpu.blocked, cpu.reading_valid ? cpu.actual : 0);
+    sb_printf(b,
+              "<p><small>GPU Boost and CPU Boost keep the console at a higher clock while a PS4 game runs. Pro mode, 8GB Mode and 120 Hz mode follow the enabled patches of each game. 8GB Mode and 120 Hz mode "
               "return to their original state when the game closes.</small></p><b>Game running</b><ul>%s</ul></div>"
               "<div class=card><h2>Game patches</h2><p id=patches-state>%s</p><small>Downloads the patches from the NeoEnabler repository "
               "into " PS_DIR ". Changed files are backed up to " PS_BACKUP_ROOT " first.</small>"
@@ -729,11 +777,6 @@ static void page_status(sbuf *b, int legacy) {
               "<span class='state %s'>%s</span><br><small>Not recommended, it can cause issues without a dedicated patch.</small><br>"
               "<button formaction=/advanced/memory%s>%s</button></form></div>"
               "<small style='text-align:center'>" VERSION "</small></aside>",
-              st == HOOK_ON && running_pro == 1 ? "on" : "off",
-              st != HOOK_ON ? state_text(st) : running_pro == 1 ? "enabled" : running_pro == 0 ? "disabled" : "ready",
-              memory.state == MB_8GIB ? "on" : "off",
-              memory.state == MB_8GIB ? "enabled" : !fw_raw_version() ? "firmware unavailable" : !memory_supported() ? "not supported" : !mem_ok ? "unavailable" : "ready",
-              hz120 == 1 ? "on" : "off", hz120 == 1 ? "enabled" : hz120 == 0 ? "ready" : "unavailable",
               running, patches_esc, hid, hid,
               hid, hz120 != 1, hz120 == 1 ? "on" : "off", hz120 == 1 ? "enabled" : hz120 == 0 ? "disabled" : "unavailable",
               hz120 < 0 ? " disabled" : "", hz120 == 1 ? "Turn off" : "Turn on",
@@ -819,7 +862,8 @@ static const char legacy_head[] =
     ".tag{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:10px;font-size:11px;font-weight:bold;"
     "color:#f2bd5d;border:1px solid #6b5a33}"
     ".state{display:inline-block;padding:2px 10px;border-radius:10px;font-size:12px;font-weight:bold;background:#171f2d}"
-    ".state.on{background:#173a2d;color:#52d39a}.state.off{color:#95a2b8}"
+    ".state.on{background:#173a2d;color:#52d39a}.state.off{color:#95a2b8}.state.unk{color:#f2bd5d}"
+    ".row{margin-top:6px}.row button{margin:0 0 0 8px;padding:3px 10px;font-size:12px}"
     "details summary{cursor:pointer;color:#95a2b8;font-size:13px}ul{margin:6px 0 0;padding-left:18px}small{color:#95a2b8}"
     "</style></head><body>";
 
@@ -922,8 +966,8 @@ static void serve_page(int fd, const char *msg) {
     page_header(&b, "games");
     sb_printf(&b, "<main>");
     if (msg) { sb_printf(&b, "<p class=msg>"); sb_esc(&b, msg); sb_printf(&b, "</p>"); }
-    sb_printf(&b, "<div class=layout><section aria-label='Games'>");
     int n; game_t *g = games_scan(&n);
+    sb_printf(&b, "<div class=layout><section aria-label='Games'>");
     size_t sl; char *settings = settings_read(&sl);
     int mem_ok = memory_available();
     if (n) sb_printf(&b, "<input type=search id=game-search class=search placeholder='Search by name or title ID' "
@@ -1021,13 +1065,13 @@ static void serve_gpu_page(int fd, const char *msg) {
     snprintf(range, sizeof range, "%s: choose a target from %u to %u MHz.", console_is_pro ? "PS5 Pro" : "PS5", GPU_MIN_MHZ, gpu_model_max);
     sbuf hb = {0};
     page_header(&hb, "gpu");
-    static char body[16384];
+    static char body[24576];
     snprintf(body, sizeof body,
         "%s<main>"
         "%s%s%s<div class=grid>"
         "<div class=card><b>Current GPU clock</b><div class=metric id=gpu-current>%s</div>"
         "<small>Live SMU reading. Updates every two seconds.</small></div>"
-        "<div class=card><b>Clock boost</b> <span class='state %s' id=gpu-state>%s</span>"
+        "<div class=card><b>GPU Boost</b> <span class='state %s' id=gpu-state>%s</span>"
         "<p id=gpu-detail>%s</p><small>Previous clock: <span id=gpu-previous>%s</span></small></div>"
         "<div class='card wide'><form method=post><label for=gpu-target><b>Target GPU clock</b></label>"
         "<p><output id=gpu-value for=gpu-target>%u</output> MHz</p>"
@@ -1036,8 +1080,7 @@ static void serve_gpu_page(int fd, const char *msg) {
         "<button formaction=/gpu/disable%s>Disable boost</button></div></form>"
         "<p class=notice>%s Actual frequency may be lower. Power and thermal controls remain active.</p>"
         "<small>Applies to PS4 games in base or NEO mode. A saved target is requested on the next PS4 launch. "
-        "Disable restores the clock captured for the running game. Use Save Settings to keep your choice.</small>"
-        "<form method=post><input type=hidden name=view value=gpu><button formaction=/settings/save>Save Settings</button></form>"
+        "Disable restores the clock captured for the running game. Your choice is saved.</small>"
         "%s</div></div><p><small>GPU boost is independent of NEO, 8GB Mode and the CPU boost. Quitting restores the captured GPU clock.<br>"
         VERSION "</small></p></main>"
         "<script>(function(){const r=document.getElementById('gpu-target'),o=document.getElementById('gpu-value');"
@@ -1084,13 +1127,13 @@ static void serve_cpu_page(int fd, const char *msg) {
     const char *dis = cpu_backend_supported() ? "" : " disabled";
     sbuf hb = {0};
     page_header(&hb, "cpu");
-    static char body[16384];
+    static char body[24576];
     snprintf(body, sizeof body,
         "%s<main>"
         "%s%s%s<div class=grid>"
         "<div class=card><b>Current CPU clock</b><div class=metric id=cpu-current>%s</div>"
         "<small>Slowest core, live SMU reading. Updates every two seconds.</small></div>"
-        "<div class=card><b>Clock boost</b> <span class='state %s' id=cpu-state>%s</span>"
+        "<div class=card><b>CPU Boost</b> <span class='state %s' id=cpu-state>%s</span>"
         "<p id=cpu-detail>%s</p><small>Previous clock: <span id=cpu-previous>%s</span></small></div>"
         "<div class='card wide'><form method=post><input type=hidden name=mhz value=%u>"
         "<div><button formaction=/cpu/enable%s>Apply boost</button>"
@@ -1098,8 +1141,7 @@ static void serve_cpu_page(int fd, const char *msg) {
         "<p class=notice>Boost holds every core at the fastest CPU state (P-state 0) while a PS4 game runs, "
         "and puts any core the system lowers back. Power and thermal controls remain active.</p>"
         "<small>Applies to PS4 games in base or NEO mode. A saved setting is applied on the next PS4 launch. "
-        "Disable restores the clock captured for the running game. Use Save Settings to keep your choice.</small>"
-        "<form method=post><input type=hidden name=view value=cpu><button formaction=/settings/save>Save Settings</button></form>"
+        "Disable restores the clock captured for the running game. Your choice is saved.</small>"
         "%s</div></div><p><small>CPU boost is independent of NEO, 8GB Mode and the GPU boost. Quitting restores the captured CPU clock.<br>"
         VERSION "</small></p></main>"
         "<script>(function(){"
@@ -2162,6 +2204,7 @@ int main(void) {
                 int rc = gpu_request(enable, target, gpu_game_pid());
                 if (rc == -1 && enable) snprintf(gpu.message, sizeof gpu.message, "GPU clock request unavailable or failed; check firmware and SMU access");
                 log_line("panel: GPU enable=%d target=%u rc=%d", enable, target, rc);
+                if (!enable || gpu.enabled) boost_save();
                 notify(gpu.message); log_state(); serve_gpu_page(fd, gpu.message);
             }
         } else if (post && (!strcmp(path, "/cpu/enable") || !strcmp(path, "/cpu/disable"))) {
@@ -2176,6 +2219,7 @@ int main(void) {
                 int rc = cpu_request(enable, target, gpu_game_pid());
                 if (rc == -1 && enable) snprintf(cpu.message, sizeof cpu.message, "CPU clock request unavailable or failed; check firmware and SMU access");
                 log_line("panel: CPU enable=%d target=%u rc=%d", enable, target, rc);
+                if (!enable || cpu.enabled) boost_save();
                 notify(cpu.message); log_state(); serve_cpu_page(fd, cpu.message);
             }
         } else if (post && !strcmp(path, "/patches/update")) {
@@ -2184,15 +2228,20 @@ int main(void) {
             serve_page(fd, patches_message);
         } else if (!strcmp(method, "GET") && !strncmp(path, "/patches/status", 15)) {
             serve_patches_status(fd);
-        } else if (post && !strcmp(path, "/settings/save")) {
-            int is_cpu = !strcmp(form_body, "view=cpu");
-            int ok = !settings_save();
-            const char *smsg = ok ? "Settings saved" : "Failed to save settings";
-            log_line("panel: save settings force_neo=%d force_8gib=%d gpu_clock_enabled=%d gpu_clock_mhz=%u cpu_clock_enabled=%d cpu_clock_mhz=%u",
-                     force_neo, force_8gib, gpu.enabled, gpu.target, cpu.enabled, cpu.target);
-            notify(smsg);
-            if (is_cpu && cpu_available()) serve_cpu_page(fd, smsg);
-            else if (!strcmp(form_body, "view=gpu") && gpu_available()) serve_gpu_page(fd, smsg); else serve_page(fd, smsg);
+        } else if (post && !strcmp(path, "/boost/set")) {
+            /* Status buttons: the saved GPU target stays as it is */
+            char which[8], on[4];
+            int bad = form_value(form_body, "which", which, sizeof which) || form_value(form_body, "on", on, sizeof on) ||
+                      (strcmp(on, "0") && strcmp(on, "1")) || (strcmp(which, "gpu") && strcmp(which, "cpu"));
+            if (bad) reply(fd, "400 Bad Request", "text/plain", "Invalid boost request\n");
+            else {
+                int enable = on[0] == '1', is_gpu = which[0] == 'g', pid = gpu_game_pid();
+                int rc = is_gpu ? gpu_request(enable, gpu.target, pid) : cpu_request(enable, cpu.target, pid);
+                const char *bmsg = rc == -1 && enable ? "Boost request unavailable or failed; check firmware and SMU access" : is_gpu ? gpu.message : cpu.message;
+                log_line("panel: %s Boost enable=%d rc=%d", is_gpu ? "GPU" : "CPU", enable, rc);
+                if (!enable || (is_gpu ? gpu.enabled : cpu.enabled)) boost_save();
+                notify(bmsg); log_state(); serve_page(fd, bmsg);
+            }
         } else if (post && !strcmp(path, "/quit")) {
             if (memory_shutdown()) {
                 /* 8GB Mode still owns DATA for the running game: finish Quit once the game closes and DATA is restored */
