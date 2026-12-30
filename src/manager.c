@@ -732,13 +732,15 @@ static void page_header(sbuf *b, const char *active) {
     sb_printf(b, "</nav><form method=post><button class=danger formaction=/quit>Quit</button></form></header>");
 }
 
-/* One boost in the status: its state, the clock it reads while it is active, and a button that turns it on or off. */
+/* One boost in the status: its state, its clock (the one read while a game runs with it, the one it will use while it waits
+   for a game), and a button that turns it on or off. */
 static void boost_row(sbuf *b, const char *name, const char *which, const char *hid, int available, int enabled, int applied, int blocked,
-                      unsigned mhz) {
+                      unsigned actual, unsigned target) {
+    unsigned mhz = !available || !enabled || blocked ? 0 : applied ? actual : target;
     sb_printf(b, "<form method=post class=row>%s<input type=hidden name=which value=%s><input type=hidden name=on value=%d>"
                  "<span>%s <span class='state %s'>%s</span>", hid, which, !enabled, name,
               boost_class(available, enabled, blocked), boost_text(available, enabled, applied, blocked));
-    if (available && applied && !blocked && mhz) sb_printf(b, " <small>%u MHz</small>", mhz);
+    if (mhz) sb_printf(b, " <small>%u MHz</small>", mhz);
     sb_printf(b, "</span>");
     if (available) sb_printf(b, " <button formaction=/boost/set>%s</button>", enabled ? "Turn off" : "Turn on");
     sb_printf(b, "</form>");
@@ -765,8 +767,9 @@ static void page_status(sbuf *b, int legacy) {
               memory.state == MB_8GIB ? "on" : "off",
               memory.state == MB_8GIB ? "enabled" : !fw_raw_version() ? "firmware unavailable" : !memory_supported() ? "not supported" : !mem_ok ? "unavailable" : "ready",
               hz120 == 1 ? "on" : "off", hz120 == 1 ? "enabled" : hz120 == 0 ? "ready" : "unavailable");
-    boost_row(b, "GPU Boost", "gpu", hid, gpu_available(), gpu.enabled, gpu.applied, gpu.blocked, gpu.reading_valid ? gpu.actual : 0);
-    boost_row(b, "CPU Boost", "cpu", hid, cpu_available(), cpu.enabled, cpu.applied, cpu.blocked, cpu.reading_valid ? cpu.actual : 0);
+    boost_row(b, "GPU Boost", "gpu", hid, gpu_available(), gpu.enabled, gpu.applied, gpu.blocked, gpu.reading_valid ? gpu.actual : 0, gpu.target);
+    boost_row(b, "CPU Boost", "cpu", hid, cpu_available(), cpu.enabled, cpu.applied, cpu.blocked, cpu.reading_valid ? cpu.actual : 0,
+              CPU_DEFAULT_MHZ);   /* the driver picks the fastest state whatever target is saved */
     sb_printf(b,
               "<p><small>GPU Boost and CPU Boost keep the console at a higher clock while a PS4 game runs. Pro mode, 8GB Mode and 120 Hz mode follow the enabled patches of each game. 8GB Mode and 120 Hz mode "
               "return to their original state when the game closes.</small></p><b>Game running</b><ul>%s</ul></div>"
