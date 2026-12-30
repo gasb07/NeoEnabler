@@ -294,7 +294,7 @@ int main(int argc, char **argv) {
         assert(strstr(now, "Name=\"Community entry\"") && !strstr(now, "0xdeadbeef")); /* others kept, ours replaced */
         xm_block e;
         for (size_t p = 0; xm_next(g->xml, g->len, p, &e); p = e.end) {
-            char block[1 << 16]; size_t bl = e.end - e.start;
+            char block[1 << 18]; size_t bl = e.end - e.start;
             assert(bl < sizeof(block));
             memcpy(block, g->xml + e.start, bl); block[bl] = 0;
             assert(count_of(now, n, block) == 1);                                    /* every entry exactly once */

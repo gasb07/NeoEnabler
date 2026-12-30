@@ -181,6 +181,7 @@ Test results by game and firmware: [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md
 | Bayonetta: Native 4k resolution patch | [Criminal](https://github.com/TheaCriminal) | |
 | Bloodborne: Resolution Patch WxH, base of the NEO 1440p/1620p entries | [Kyo](https://github.com/Kyoskii) | [shadps4-emu/ps4_cheats](https://github.com/shadps4-emu/ps4_cheats/blob/main/PATCHES/Bloodborne.xml) |
 | Bloodborne: 1440p, 1620p, 1800p, Native 4K resolution patches; 1800p/4K require 8 GiB mode | [Kyo](https://github.com/Kyoskii), gasb07 | |
+| Dark Souls II: Scholar of the First Sin: 1440p, 1620p, 1800p, Native 4K resolution patches | gasb07 | |
 | Dark Souls III: The Fire Fades Edition: 1440p, 1620p, 1800p, Native 4K resolution patches; 4K requires 8 GiB mode | DanielSvoboda, gasb07 | |
 | DEVIL MAY CRY 4 Special Edition: 1440p, Native 4K resolution patches, 120 FPS patch | [Criminal](https://github.com/TheaCriminal) | |
 | Devil May Cry HD Collection: 4K patches for all three games, 120 FPS patch for DMC3 | [Criminal](https://github.com/TheaCriminal) | |
@@ -193,6 +194,8 @@ Test results by game and firmware: [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md
 | Driveclub: 1440p resolution patch; 4K output with 1620p/1800p rendering | gasb07 | |
 | The Evil Within: 1440p, 1800p, Native 4K resolution patches; 4K requires 8 GiB mode | gasb07, zhouwenhao | |
 | The Evil Within 2: 1620p, 1800p, Native 4K resolution patches; 4K requires 8 GiB mode | gasb07 | |
+| Final Fantasy XII The Zodiac Age: 1620p, 1800p, Native 4K resolution patches | gasb07 | |
+| Final Fantasy XII The Zodiac Age: 60 FPS | [bigbanana23](https://github.com/bigbanana23) | [ps4-ffxii-60fps](https://github.com/bigbanana23/ps4-ffxii-60fps), MIT |
 | Final Fantasy XV: 1440p and 1944p resolution patches, 60 FPS High/Steady mode | [Criminal](https://github.com/TheaCriminal) | |
 | God of War III: 1440p, 1800p, Native 4K resolution patches, 120 FPS | ibraaaaa2792 (resolution sites: kvicken + cuesta4) | |
 | Gravity Rush Remastered: 1440p and 4K resolution patches, 120 FPS | [Criminal](https://github.com/TheaCriminal), [Junmin Lee](https://github.com/junminlee2004) | gasb07 Neo Findings |
@@ -205,12 +208,14 @@ Test results by game and firmware: [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md
 | MediEvil: 1440p, 1800p, 120HZ, Native 4K patches | [Criminal](https://github.com/TheaCriminal) | |
 | METAL GEAR SOLID V: THE PHANTOM PAIN: 1440p, 1620p, 1800p, Native 4K, 4K checkerboard resolution patches | gasb07 | |
 | Middle-earth: Shadow of Mordor - Game of the Year Edition: 1440p, 1620p, 1800p, Native 4K resolution patches | gasb07 | |
+| Mirror's Edge Catalyst: 1440p, 1620p, 1800p, Native 4K resolution patches; 4K requires 8 GiB mode | gasb07 | |
 | Need for Speed: Rivals: 1440p and Native 4K resolution patches | gasb07 | |
 | NieR:Automata: 1440p, 1620p, 1800p resolution patches | gasb07 | |
 | NieR Replicant ver.1.22474487139...: 1440p, 1620p, 1800p, Native 4K resolution patches, 120 FPS, Disable Dynamic Resolution, Draw Distance & LOD presets | hanabiratachi | |
 | The Order: 1886: 60 FPS Unlock, used by the Native 4K 60fps entry | [illusion](https://github.com/illusionyy) | PS-Game-Patch, `patches/xml/TheOrder1886-Orbis.xml` |
 | The Order 1886: Native 4K resolution patch, Native 4K 60 FPS patch | gasb07, [illusion](https://github.com/illusionyy), gasb07 | |
 | Prey: 1620p, 1800p, Native 4K resolution patches, 60 FPS cap, skip intro videos | gasb07 | |
+| RAGE 2: 1440p, 1620p, 1800p, Native 4K resolution patches | gasb07 | |
 | Ratchet and Clank: 1728p, 1872p, Native 4K resolution patches | gasb07 | |
 | Rayman Legends: 1440p, 1620p, 1800p, Native 4K resolution patches | gasb07 | |
 | Red Dead Redemption 2: 4k, 60 FPS, 120 FPS, Skip Intro | [Criminal](https://github.com/TheaCriminal), Illusion, Jao, Joey85  | PS Game Patch |
@@ -244,5 +249,7 @@ the binary must be distributed under GPL-3.0.
 Third-party files keep their own licenses:
 
 - `src/dynlib.h`, `src/proc.h`: Apache-2.0 (ps-patch-system), compatible with GPL-3.0.
+- The Final Fantasy XII The Zodiac Age 60 FPS entry (`xml/FinalFantasyXII_CUSA05532.xml`): MIT, Copyright (c) 2026
+  bigbanana23. The license text is inside the entry.
 - The Bloodborne resolution code from shadps4-emu/ps4_cheats: the repository declares no license. It is included
   with attribution to its author.

@@ -35,11 +35,16 @@ All entries below are validated by the maintainer on firmware 13.20. Notes and f
 | Metal Gear Solid V: The Phantom Pain (01.16) | 1440p, 1620p, 1800p, Native 4K, 4K checkerboard | Validated |
 | Resident Evil 6 (01.01) | 1440p, 4K | Validated |
 | The Order: 1886 (01.02) | 4K, 4K up to 60 fps | Validated |
+| Dark Souls II: Scholar of the First Sin (01.02) | 1440p, 1620p, 1800p, Native 4K | Native 4K, 1800p and 1620p validated; 1440p not tested yet. Tested on CUSA01760; CUSA01576, CUSA01589 and CUSA01713 not tested |
+| Final Fantasy XII The Zodiac Age (01.08) | 1620p, 1800p, Native 4K, 60 FPS | Native 4K validated, alone and with 60 FPS; 1620p and 1800p not tested yet. Tested on CUSA05532 |
+| Final Fantasy XII The Zodiac Age (01.08, CUSA05531, CUSA05497 and CUSA08116) | 1620p, 1800p, Native 4K | Not tested yet |
+| RAGE 2 (01.10) | 1440p, 1620p, 1800p, Native 4K | Native 4K, 1800p and 1620p validated; 1440p not tested yet. Tested on CUSA10300; CUSA10339, CUSA14826 and CUSA14827 not tested |
 | Dark Souls III: The Fire Fades Edition (01.03) | 1440p, 1620p, 1800p, Native 4K (8GB Mode) | Validated |
 | Batman: Arkham Knight (01.15) | 1620p, 1800p, Native 4K | Native 4K validated; 1620p and 1800p not tested yet |
 | Sleeping Dogs: Definitive Edition (01.01) | 1440p, 1620p, 1800p, Native 4K, each also up to 60 fps | Native 4K and the 60 fps entries validated; 1440p, 1620p and 1800p not tested yet |
 | Uncharted: The Nathan Drake Collection (01.02) | Uncharted 1, 2 and 3: 1440p, 1620p, 1800p, Native 4K, Native 4K (8GB Mode) | Uncharted 1 and 3 validated; Uncharted 2 runs in Native 4K, its 1440p, 1620p and 1800p not tested yet |
 | Until Dawn (01.03) | 1440p, 1620p, 1800p, Native 4K | Validated |
+| Mirror's Edge Catalyst (01.02) | 1440p, 1620p, 1800p, Native 4K (8GB Mode) | Validated on CUSA01566; CUSA01499 and CUSA01542 not tested |
 | The Evil Within (01.06) | 1440p, 1800p, Native 4K (8GB Mode) | Native 4K validated; 1440p and 1800p reach gameplay |
 | The Evil Within 2 (01.05) | 1620p, 1800p, Native 4K (8GB Mode) | Native 4K and 1800p reach gameplay; 1620p not tested yet |
 | Dragon's Dogma: Dark Arisen (01.01) | Native 4K | Validated |
