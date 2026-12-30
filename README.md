@@ -215,6 +215,7 @@ Test results by game and firmware: [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md
 | The Order: 1886: 60 FPS Unlock, used by the Native 4K 60fps entry | [illusion](https://github.com/illusionyy) | PS-Game-Patch, `patches/xml/TheOrder1886-Orbis.xml` |
 | The Order 1886: Native 4K resolution patch, Native 4K 60 FPS patch | gasb07, [illusion](https://github.com/illusionyy), gasb07 | |
 | Prey: 1620p, 1800p, Native 4K resolution patches, 60 FPS cap, skip intro videos | gasb07 | |
+| RAGE 2: 1440p, 1620p, 1800p, Native 4K resolution patches | gasb07 | |
 | Ratchet and Clank: 1728p, 1872p, Native 4K resolution patches | gasb07 | |
 | Rayman Legends: 1440p, 1620p, 1800p, Native 4K resolution patches | gasb07 | |
 | Red Dead Redemption 2: 4k, 60 FPS, 120 FPS, Skip Intro | [Criminal](https://github.com/TheaCriminal), Illusion, Jao, Joey85  | PS Game Patch |

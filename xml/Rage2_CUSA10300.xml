@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Patch>
+  <TitleID>
+    <ID>CUSA10300</ID>
+  </TitleID>
+  <Metadata Title="RAGE 2" Name="1440p (PS4 Pro mode)" NeoRequires="pro" Note="2560x1440 render and output in PS4 Pro mode instead of 1920x1080. The resolution no longer drops in heavy scenes. Enable only one resolution entry. Requires NEO Enabler." Author="gasb07" PatchVer="1.0" AppVer="01.10" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="bytes" Address="0x1826cc2" Value="49b8000a0000a0050000" />
+      <Line Type="bytes" Address="0x183393a" Value="41c786546b00000000803f" />
+    </PatchList>
+  </Metadata>
+  <Metadata Title="RAGE 2" Name="1620p (PS4 Pro mode)" NeoRequires="pro" Note="2880x1620 render and output in PS4 Pro mode instead of 1920x1080. The resolution no longer drops in heavy scenes. Enable only one resolution entry. Requires NEO Enabler." Author="gasb07" PatchVer="1.0" AppVer="01.10" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="bytes" Address="0x1826cc2" Value="49b8400b000054060000" />
+      <Line Type="bytes" Address="0x183393a" Value="41c786546b00000000803f" />
+      <Line Type="bytes" Address="0x121712f" Value="504c8db548ffffff31db31d231c94c89f768800b0000" />
+    </PatchList>
+  </Metadata>
+  <Metadata Title="RAGE 2" Name="1800p (PS4 Pro mode)" NeoRequires="pro" Note="3200x1800 render and output in PS4 Pro mode instead of 1920x1080. The resolution no longer drops in heavy scenes. Enable only one resolution entry. Requires NEO Enabler." Author="gasb07" PatchVer="1.0" AppVer="01.10" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="bytes" Address="0x1826cc2" Value="49b8800c000008070000" />
+      <Line Type="bytes" Address="0x183393a" Value="41c786546b00000000803f" />
+    </PatchList>
+  </Metadata>
+  <Metadata Title="RAGE 2" Name="Native 4K (PS4 Pro mode)" NeoRequires="pro" Note="3840x2160 render and output in PS4 Pro mode instead of 1920x1080. The resolution no longer drops in heavy scenes. Runs at about 40 to 45 FPS. Enable only one resolution entry. Requires NEO Enabler." Author="gasb07" PatchVer="1.0" AppVer="01.10" AppElf="eboot.bin">
+    <PatchList>
+      <Line Type="bytes" Address="0x1826cc2" Value="49b8000f000070080000" />
+      <Line Type="bytes" Address="0x183393a" Value="41c786546b00000000803f" />
+    </PatchList>
+  </Metadata>
+</Patch>
