@@ -227,6 +227,7 @@ static void console_detect_model(void) {
     for (char *p = model; *p; p++) if (*p < 32 || *p > 126) *p = ' ';
     console_is_pro = strstr(model, "CFI-7") != NULL;
     gpu_set_model(console_is_pro);
+    gpu_configure(0, gpu_default_mhz());
     log_line("console: model \"%s\" -> %s, GPU target limit %u MHz", model[0] ? model : "unknown",
              console_is_pro ? "PS5 Pro" : "PS5", gpu_model_max);
 }

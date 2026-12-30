@@ -6,9 +6,10 @@
 #include "cpu_control.h"   /* CPU_DEFAULT_MHZ, cpu_form_mhz; gpu_control.h must be included before this file */
 /* neo and memory_8gib are the keys of managers before per-game patches; force_neo and force_8gib are the
  * advanced overrides (Pro mode for every PS4 game, 8 GiB kept on). boost_default=1 marks a file written since the boosts
- * are on by default: without it (new install or older version) both boosts are turned on, once. */
+ * are on by default: without it (new install or older version) both boosts are turned on, once. Older versions saved
+ * 2200 MHz as the default of every console, so that value also becomes the default of this console then. */
 typedef struct{int neo,memory,gpu_enabled;unsigned gpu_mhz;int force_neo,force_8gib;int cpu_enabled;unsigned cpu_mhz;int boost_default;} neo_settings;
-static neo_settings neo_settings_default(void){return(neo_settings){1,0,0,GPU_DEFAULT_MHZ,0,0,0,CPU_DEFAULT_MHZ,0};}
+static neo_settings neo_settings_default(void){return(neo_settings){1,0,0,gpu_default_mhz(),0,0,0,CPU_DEFAULT_MHZ,0};}
 static int neo_settings_parse(const char*text,neo_settings*out){
  *out=neo_settings_default();int invalid_gpu=0,invalid_cpu=0;
  for(const char*p=text;*p;){
@@ -48,7 +49,10 @@ static int neo_settings_parse(const char*text,neo_settings*out){
   }
   p=*e?e+1:e;
  }
- if(!out->boost_default)out->gpu_enabled=out->cpu_enabled=1;
+ if(!out->boost_default){
+  out->gpu_enabled=out->cpu_enabled=1;
+  if(out->gpu_mhz==GPU_BASE_MAX_MHZ)out->gpu_mhz=gpu_default_mhz();
+ }
  if(invalid_gpu)out->gpu_enabled=0;
  if(invalid_cpu)out->cpu_enabled=0;
  return(invalid_gpu||invalid_cpu)?-1:0;

@@ -23,7 +23,7 @@ static int gpu_backend_set(unsigned v){
 #include "../src/gpu_control.h"
 #include "../src/settings.h"
 static void reset(void){
- gpu=(gpu_control){.target=GPU_DEFAULT_MHZ};clock_mhz=900;writes=last_set=0;
+ gpu=(gpu_control){.target=2200};clock_mhz=900;writes=last_set=0;
  supported=1;read_fail=set_fail=restore_fail=0;
 }
 int main(void){
@@ -82,18 +82,20 @@ int main(void){
  for(unsigned i=0;i<sizeof bad/sizeof*bad;i++)assert(gpu_form_mhz(bad[i],&mhz)==-1);
  assert(gpu_form_mhz("other=2200",&mhz)==0);
  neo_settings c;assert(neo_settings_parse("gpu_clock_enabled=1\ngpu_clock_mhz=2400\n",&c)<0&&!c.gpu_enabled);assert(!neo_settings_parse("neo=0\nmemory_8gib=1\nboost_default=1\n",&c));
- assert(!c.neo&&c.memory&&!c.gpu_enabled&&!c.cpu_enabled&&c.gpu_mhz==2200);
+ assert(!c.neo&&c.memory&&!c.gpu_enabled&&!c.cpu_enabled&&c.gpu_mhz==2350);
  /* Boosts on by default: a new install or a file of an older version turns both on and keeps the saved GPU target; a
   * file that has the mark keeps the user's choice, also after a save. */
- assert(!neo_settings_parse("",&c)&&c.gpu_enabled&&c.cpu_enabled&&!c.boost_default&&c.gpu_mhz==GPU_DEFAULT_MHZ&&c.cpu_mhz==CPU_DEFAULT_MHZ);
+ assert(!neo_settings_parse("",&c)&&c.gpu_enabled&&c.cpu_enabled&&!c.boost_default&&c.gpu_mhz==2350&&c.cpu_mhz==CPU_DEFAULT_MHZ);
  assert(!neo_settings_parse("force_neo=1\ngpu_clock_enabled=0\ngpu_clock_mhz=2000\ncpu_clock_enabled=0\n",&c)&&c.gpu_enabled&&c.cpu_enabled&&c.gpu_mhz==2000&&c.force_neo);
  {char kept[256];c.boost_default=1;c.gpu_enabled=0;assert(neo_settings_format(&c,kept,sizeof kept)>0);
   assert(!neo_settings_parse(kept,&c)&&c.boost_default&&!c.gpu_enabled&&c.cpu_enabled&&c.gpu_mhz==2000);
   c.boost_default=0;assert(neo_settings_format(&c,kept,sizeof kept)>0&&!strstr(kept,"boost_default"));}
- assert(!neo_settings_parse("neo=1\nmemory_8gib=1\ngpu_clock_enabled=1\ngpu_clock_mhz=2200\n",&c));
- char text[128];assert(neo_settings_format(&c,text,sizeof text)>0);
+ /* PS5 Pro: 2200 saved by an older version was its default, so it becomes 2350 once; 2200 picked after that stays. */
+ assert(!neo_settings_parse("gpu_clock_enabled=1\ngpu_clock_mhz=2200\n",&c)&&c.gpu_enabled&&c.gpu_mhz==2350);
+ assert(!neo_settings_parse("neo=1\nmemory_8gib=1\ngpu_clock_enabled=1\ngpu_clock_mhz=2200\nboost_default=1\n",&c)&&c.gpu_mhz==2200);
+ char text[256];assert(neo_settings_format(&c,text,sizeof text)>0);
  FILE*f=tmpfile();assert(f&&fputs(text,f)>=0&&!fflush(f));rewind(f);
- char disk[128]={0};assert(fread(disk,1,sizeof disk-1,f)>0);fclose(f);
+ char disk[256]={0};assert(fread(disk,1,sizeof disk-1,f)>0);fclose(f);
  neo_settings d;assert(!neo_settings_parse(disk,&d)&&d.neo&&d.memory&&d.gpu_enabled&&d.gpu_mhz==2200);
  reset();gpu_configure(d.gpu_enabled,d.gpu_mhz);assert(!writes&&gpu_poll(0)==1);
  clock_mhz=1800;assert(!gpu_poll(44)&&last_set==2200); /* Restored settings apply to next game. */
@@ -106,11 +108,12 @@ int main(void){
  assert(gpu_request(1,2250,44)<0&&!writes&&!gpu.enabled);
  assert(gpu_request(1,2350,44)<0&&!writes&&!gpu.enabled);
  assert(gpu_request(1,2200,0)==1&&gpu.target==2200&&!writes);
- reset();gpu_configure(1,2350);assert(!gpu.enabled&&gpu.target==GPU_DEFAULT_MHZ&&!writes); /* Saved Pro value ignored. */
+ reset();gpu_configure(1,2350);assert(!gpu.enabled&&gpu.target==2200&&!writes); /* Saved Pro value ignored. */
  for(unsigned m=1800;m<=GPU_BASE_MAX_MHZ;m+=50){char b[32];snprintf(b,sizeof b,"mhz=%u",m);assert(gpu_form_mhz(b,&mhz)==1&&mhz==m);}
  assert(gpu_form_mhz("mhz=2250",&mhz)==-1&&gpu_form_mhz("mhz=2350",&mhz)==-1);
- assert(neo_settings_parse("gpu_clock_enabled=1\ngpu_clock_mhz=2350\n",&c)<0&&!c.gpu_enabled&&c.gpu_mhz==GPU_DEFAULT_MHZ); /* Pro value in a saved file on a base PS5. */
+ assert(neo_settings_parse("gpu_clock_enabled=1\ngpu_clock_mhz=2350\n",&c)<0&&!c.gpu_enabled&&c.gpu_mhz==2200); /* Pro value in a saved file on a base PS5. */
  assert(!neo_settings_parse("gpu_clock_enabled=1\ngpu_clock_mhz=2200\n",&c)&&c.gpu_enabled&&c.gpu_mhz==2200);
- gpu_set_model(1);reset();assert(gpu_request(1,2350,0)==1&&gpu.target==2350);
+ assert(gpu_default_mhz()==2200&&!neo_settings_parse("",&c)&&c.gpu_enabled&&c.gpu_mhz==2200);
+ gpu_set_model(1);assert(gpu_default_mhz()==2350);reset();assert(gpu_request(1,2350,0)==1&&gpu.target==2350);
  puts("PASS GPU lifecycle, 2200 base / 2350 Pro caps, no repeated SET, rollback, restoration, form validation and saved-settings restart");return 0;
 }

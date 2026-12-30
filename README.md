@@ -100,7 +100,7 @@ Open **GPU Boost** in the panel, select a target from **1800 to 2350 MHz** in 50
 is saved right away and requested again when a PS4 game starts. 2350 MHz is for the PS5 Pro, 2200 MHz is the maximum for the standard PS5.
 This works independently of CPU boost, NEO and 8 GiB, including PS4 base mode.
 
-GPU boost is **on by default**, with 2200 MHz selected. You can also turn it on or off in the status card of the Games page. It is confirmed working on **firmware 13.20 and 13.60** and uses the stock
+GPU boost is **on by default**, with 2350 MHz selected on the PS5 Pro and 2200 MHz on the standard PS5. You can also turn it on or off in the status card of the Games page. It is confirmed working on **firmware 13.20 and 13.60** and uses the stock
 `/dev/mp1` driver, without patching the kernel or needing a hypervisor exploit. The sustained frequency may be
 lower than the target. A short gameplay test at 2200 MHz read around 2155-2200 MHz. FPS gains and long-term
 stability have not been established.

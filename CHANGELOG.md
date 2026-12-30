@@ -16,6 +16,8 @@
   time you open this version it turns both on, also if you had them off, and shows a notice on the screen. If you turn
   one off after that, it stays off.
 - The GPU clock and CPU clock tabs are now called GPU Boost and CPU Boost, and show whether each one is on.
+- **GPU Boost uses 2350 MHz by default on the PS5 Pro.** The standard PS5 stays at 2200 MHz. If you have a PS5 Pro, 2200 MHz
+  saved by an older version changes to 2350 MHz once; you can pick another value in the GPU Boost tab.
 - Boost choices are saved right away, so the Save Settings button is gone.
 
 ### Fixed
