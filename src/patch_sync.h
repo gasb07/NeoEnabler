@@ -22,6 +22,7 @@
 #include <unistd.h>
 #include "xml_merge.h"
 #include "game_patches.h"
+#include "recent.h"
 
 #ifndef PS_DIR
 #define PS_DIR "/data/user/patches/xml_orbis"
@@ -31,6 +32,8 @@
 #endif
 #define PS_LIST_URL "https://api.github.com/repos/gasb07/NeoEnabler/contents/xml?ref=main"
 #define PS_RAW_PREFIX "https://raw.githubusercontent.com/gasb07/NeoEnabler/"
+#define PS_RECENT_NAME "recent-patches.txt"   /* list of the panel's "New patches" bar, kept in PS_CACHE_DIR */
+#define PS_RECENT_URL PS_RAW_PREFIX "main/" PS_RECENT_NAME
 #define PS_MAX_FILE (16u << 20)
 #define PS_MAX_FILES 1024
 #define PS_MAX_BACKUPS 5
@@ -44,6 +47,7 @@
 typedef struct {
     int games, files_updated, files_created, files_unchanged, renamed, settings_moved, errors;
     int skipped;   /* repository files not downloaded because their SHA matches the cache */
+    int recent_changed;   /* a new "New patches" list was saved */
     char backup_dir[192];
     char message[256];
 } ps_result;
@@ -524,6 +528,7 @@ typedef struct { char name[256]; char sha[41]; char *xml; size_t len; } ps_item;
 typedef struct {
     ps_item *items; int count, cap, next;
     int listed, ignored, failed, scanned, files;
+    char *recent; size_t recent_len;
     ps_result r;
 } ps_job;
 
@@ -541,8 +546,8 @@ static ps_item *ps_job_add(ps_job *j) {
 
 static void ps_job_free(ps_job *j) {
     for (int i = 0; i < j->count; i++) free(j->items[i].xml);
-    free(j->items);
-    j->items = NULL; j->count = j->cap = j->next = 0;
+    free(j->items); free(j->recent);
+    j->recent = NULL; j->items = NULL; j->count = j->cap = j->next = 0;
 }
 
 /* Downloads the listing of the repository's xml/ folder and every file in it that the cache does not cover. */
@@ -589,6 +594,21 @@ static void ps_fetch(ps_job *j) {
         it->xml = xml; it->len = len;
     }
     free(list);
+    j->recent = ps_get(PS_RECENT_URL, &j->recent_len);   /* optional: without it the panel keeps the previous list */
+}
+
+/* Saves the downloaded "New patches" list when it is valid and differs from the saved one. */
+static void ps_save_recent(ps_job *j) {
+    recent_game first; size_t n = 0;
+    if (!j->recent || !recent_parse(j->recent, &first, 1)) return;
+    char path[224]; snprintf(path, sizeof path, "%.190s/%s", PS_CACHE_DIR, PS_RECENT_NAME);
+    char *old = ps_read(path, PS_MAX_FILE, &n);
+    int same = old && n == j->recent_len && !memcmp(old, j->recent, n);
+    free(old);
+    if (same) return;
+    if (ps_mkdirs(PS_CACHE_DIR) || ps_write(PS_CACHE_DIR, PS_RECENT_NAME, j->recent, j->recent_len))
+        log_line("patches: saving %s failed (errno %d)", path, errno);
+    else j->r.recent_changed = 1;
 }
 
 /* Merges the next downloaded file into the patch system files. Returns 1 while there is more to do; at 0 the job is
@@ -619,6 +639,7 @@ static int ps_merge_step(ps_job *j) {
         free(it->xml); it->xml = NULL;
         return 1;
     }
+    ps_save_recent(j);
     ps_job_free(j);
     ps_cache_save();
     ps_move_settings(r, PS_DIR);

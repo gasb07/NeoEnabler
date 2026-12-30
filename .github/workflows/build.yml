@@ -107,6 +107,8 @@ jobs:
           /tmp/neo-module-patches-test
           cc -O2 -Wall -Wextra -Werror tests/patch_sync_test.c -o /tmp/neo-patch-sync-test
           /tmp/neo-patch-sync-test xml
+          cc -O2 -Wall -Wextra -Werror tests/recent_test.c -o /tmp/neo-recent-test
+          /tmp/neo-recent-test recent-patches.txt
           cc -O2 -Wall -Wextra -Werror tests/games_8gib_test.c -o /tmp/neo-games-8gib-test
           /tmp/neo-games-8gib-test xml
           cc -O2 -Wall -Wextra -Werror tests/attr_detect_test.c -o /tmp/neo-attr-detect-test

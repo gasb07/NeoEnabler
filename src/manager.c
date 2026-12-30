@@ -681,6 +681,12 @@ static const char page_head[] =
     ".on{background:rgba(82,211,154,.18);color:var(--green)}.off{color:var(--muted)}.unk{color:var(--amber)}"
     "nav a.boost{display:flex;align-items:center;gap:8px;color:var(--text);font-weight:600}nav .state{padding:1px 8px;font-size:11px}"
     ".row{display:flex;align-items:center;gap:8px;margin-top:6px}.row button{margin:0 0 0 auto;padding:3px 10px;font-size:12px}"
+    ".news{display:flex;align-items:stretch;gap:10px;margin:0 0 16px;padding:10px 12px;overflow-x:auto;background:var(--surface);"
+    "border:1px solid var(--line);border-radius:var(--radius)}.news h2{flex:none;align-self:center;width:62px;font-size:14px;margin:0}"
+    ".new{flex:1 0 185px;min-width:0;max-width:300px;display:block;margin:0;padding:8px 10px;text-align:left;font-size:13px;"
+    "background:var(--surface-2);border:1px solid var(--line);border-radius:10px;overflow:hidden}button.new{border-color:var(--blue)}"
+    ".new b,.new span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.new b{font-size:14px}"
+    ".new span{color:var(--muted)}.new .kind{color:var(--green);font-size:12px;font-weight:600}"
     "button{font:inherit;color:var(--text);background:var(--surface-2);border:1px solid var(--line);border-radius:10px;"
     "padding:7px 13px;margin:8px 8px 0 0;cursor:pointer}button:hover{border-color:var(--blue)}button:disabled{opacity:.45;cursor:default}"
     "button.danger{background:#3a1f1d;border-color:#5c2c28}"
@@ -864,6 +870,11 @@ static const char legacy_head[] =
     ".state{display:inline-block;padding:2px 10px;border-radius:10px;font-size:12px;font-weight:bold;background:#171f2d}"
     ".state.on{background:#173a2d;color:#52d39a}.state.off{color:#95a2b8}.state.unk{color:#f2bd5d}"
     ".row{margin-top:6px}.row button{margin:0 0 0 8px;padding:3px 10px;font-size:12px}"
+    ".news{margin:0 0 14px;padding:10px 12px 2px;background:#111722;border:1px solid #263145;border-radius:14px}.news h2{font-size:14px;margin:0 0 8px}"
+    ".new{display:inline-block;vertical-align:top;width:190px;margin:0 8px 8px 0;padding:8px 10px;font-size:13px;color:#f4f7fb;"
+    "text-decoration:none;background:#171f2d;border:1px solid #263145;border-radius:10px}a.new{border-color:#55a7ff}"
+    ".new b,.new span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.new b{font-size:14px}"
+    ".new span{color:#95a2b8}.new .kind{color:#52d39a;font-size:12px;font-weight:bold}"
     "details summary{cursor:pointer;color:#95a2b8;font-size:13px}ul{margin:6px 0 0;padding-left:18px}small{color:#95a2b8}"
     "</style></head><body>";
 
@@ -875,11 +886,36 @@ static void legacy_header(sbuf *b, const char *msg) {
     if (msg && msg[0]) { sb_printf(b, "<p class=msg>"); sb_esc(b, msg); sb_printf(b, "</p>"); }
 }
 
+/* "New patches" bar: the latest games of the saved list (patch_sync.h). An installed game opens its patches. */
+static void page_recent(sbuf *b, const game_t *g, int n, int legacy) {
+    static recent_game list[RECENT_SHOWN];
+    size_t len; char *text = ps_read(PS_CACHE_DIR "/" PS_RECENT_NAME, PS_MAX_FILE, &len);
+    int count = text ? recent_parse(text, list, RECENT_SHOWN) : 0;
+    free(text);
+    if (!count) return;
+    sb_printf(b, "<section class=news aria-label='New patches'><h2>New patches</h2>");
+    for (int i = 0; i < count; i++) {
+        const char *tid = NULL; char day[16] = "";
+        for (int k = 0; k < n && !tid; k++) if (recent_has(&list[i], g[k].tid)) tid = g[k].tid;
+        recent_day(list[i].date, day, sizeof day);
+        if (!tid) sb_printf(b, "<div class=new>");
+        else if (legacy) sb_printf(b, "<a class=new href='/legacy/patches?tid=%s'>", tid);
+        else sb_printf(b, "<button type=button class=new data-open=w-%s>", tid);
+        sb_printf(b, "<span class=kind>%s, %s</span><b>", list[i].new_game ? "New game" : "New patches", day);
+        sb_esc(b, list[i].title);
+        sb_printf(b, "</b><span>");
+        sb_esc(b, list[i].entries);
+        sb_printf(b, "</span>%s", !tid ? "</div>" : legacy ? "</a>" : "</button>");
+    }
+    sb_printf(b, "</section>");
+}
+
 /* Legacy games page: search, one card per game (icon, name, title ID, Play, Patches), then the status. */
 static void serve_legacy(int fd, const char *msg, const char *q) {
     sbuf b = {0};
     legacy_header(&b, msg);
     int n, shown = 0; game_t *g = games_scan(&n);
+    page_recent(&b, g, n, 1);
     if (n) {
         sb_printf(&b, "<form method=post action=/legacy><input type=text name=q value='");
         sb_esc(&b, q);
@@ -967,6 +1003,7 @@ static void serve_page(int fd, const char *msg) {
     sb_printf(&b, "<main>");
     if (msg) { sb_printf(&b, "<p class=msg>"); sb_esc(&b, msg); sb_printf(&b, "</p>"); }
     int n; game_t *g = games_scan(&n);
+    page_recent(&b, g, n, 0);
     sb_printf(&b, "<div class=layout><section aria-label='Games'>");
     size_t sl; char *settings = settings_read(&sl);
     int mem_ok = memory_available();
@@ -1614,7 +1651,7 @@ static void patches_finish(void) {
 static void serve_patches_status(int fd) {
     char body[320];
     const ps_result *r = &patch_run.job.r;
-    snprintf(body, sizeof body, "%s\n%s", patch_run.busy ? "busy" : r->files_updated || r->files_created ? "changed" : "same", patches_message);
+    snprintf(body, sizeof body, "%s\n%s", patch_run.busy ? "busy" : r->files_updated || r->files_created || r->recent_changed ? "changed" : "same", patches_message);
     reply(fd, "200 OK", "text/plain; charset=utf-8", body);
 }
 

@@ -57,6 +57,8 @@ jobs:
           /tmp/neo-game-patches-test
           $CC $flags tests/patch_sync_test.c -o /tmp/neo-patch-sync-test
           /tmp/neo-patch-sync-test xml
+          $CC $flags tests/recent_test.c -o /tmp/neo-recent-test
+          /tmp/neo-recent-test recent-patches.txt
           $CC $flags tests/log_mirror_test.c -o /tmp/neo-log-mirror-test
           /tmp/neo-log-mirror-test
           $CC $flags tests/games_8gib_test.c -o /tmp/neo-games-8gib-test
