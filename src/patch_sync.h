@@ -22,6 +22,7 @@
 #include <unistd.h>
 #include "xml_merge.h"
 #include "game_patches.h"
+#include "recent.h"
 
 #ifndef PS_DIR
 #define PS_DIR "/data/user/patches/xml_orbis"
@@ -31,6 +32,10 @@
 #endif
 #define PS_LIST_URL "https://api.github.com/repos/gasb07/NeoEnabler/contents/xml?ref=main"
 #define PS_RAW_PREFIX "https://raw.githubusercontent.com/gasb07/NeoEnabler/"
+#define PS_RECENT_NAME "recent-patches.txt"   /* list of the panel's "Patch updates" bar, kept in PS_CACHE_DIR */
+#define PS_ICON_URL PS_RAW_PREFIX "main/recent-icons/%.9s.jpg"
+#define RECENT_ICON_MAX (64u << 10)
+#define PS_RECENT_URL PS_RAW_PREFIX "main/" PS_RECENT_NAME
 #define PS_MAX_FILE (16u << 20)
 #define PS_MAX_FILES 1024
 #define PS_MAX_BACKUPS 5
@@ -291,7 +296,7 @@ static void ps_apply(ps_result *r, const char *dir, const ps_file *files, int co
     for (int k = 0; k < nids; k++) {
         if (done[k]) continue;
         char path[160]; struct stat st;
-        snprintf(path, sizeof(path), "%s/%s", dir, ids[k]);
+        snprintf(path, sizeof(path), "%s/%.15s", dir, ids[k]);
         if (!stat(path, &st)) { ps_merge_into(r, dir, ids[k], repo_name, xml, xml_len); continue; }
         if (ps_write(dir, ids[k], xml, xml_len)) { log_line("patches: creating %s failed (errno %d)", ids[k], errno); r->errors++; continue; }
         log_line("patches: %s created from %s", ids[k], repo_name);
@@ -352,7 +357,7 @@ static void ps_cache_set(const char *name, const char *sha, const char *ids) {
     if (!c) {
         if (ps_cache_count >= PS_MAX_FILES) return;
         c = &ps_cache[ps_cache_count++];
-        snprintf(c->name, sizeof c->name, "%s", name);
+        snprintf(c->name, sizeof c->name, "%.95s", name);
         c->sha[0] = 0; c->ids[0] = 0;
     }
     if (strncmp(c->sha, sha, 40) || strcmp(c->ids, ids)) {
@@ -480,10 +485,11 @@ static char *ps_get(const char *url, size_t *len) {
             sceHttpSetResponseHeaderMaxSize(tmpl, 0x4000) < 0 || sceHttpsSetSslCallback(tmpl, ps_ssl_cb, NULL)) {
             log_line("patches: HTTP init failed"); tmpl = -1; return NULL;
         }
-        /* DNS lookups default to 30 s: with a router that has no internet the sync would stall that long */
-        sceHttpSetResolveTimeOut(tmpl, 7 * 1000 * 1000);
-        sceHttpSetConnectTimeOut(tmpl, 7 * 1000 * 1000);
-        sceHttpSetRecvTimeOut(tmpl, 7 * 1000 * 1000);
+        /* DNS lookups default to 30 s: with a router that has no internet the sync would stall that long.
+           The console tries a DNS lookup twice, so a server that never answers takes 10 s to fail. */
+        sceHttpSetResolveTimeOut(tmpl, 5 * 1000 * 1000);
+        sceHttpSetConnectTimeOut(tmpl, 5 * 1000 * 1000);
+        sceHttpSetRecvTimeOut(tmpl, 5 * 1000 * 1000);
     }
     int conn = sceHttpCreateConnectionWithURL(tmpl, url, 1), req = -1, status = 0, rc = -1;
     if (conn >= 0) req = sceHttpCreateRequestWithURL(conn, 0, url, 0);
@@ -517,39 +523,56 @@ static char *ps_get(const char *url, size_t *len) {
 }
 #endif
 
-/* Downloads the repository's xml/ folder and merges it into the patch system files. Each step is logged; the caller
-   logs the summary in r->message. */
-static void patch_sync(ps_result *r) {
-    memset(r, 0, sizeof(*r));
-    ps_rename_count = 0;
+/* ---- One sync, in two parts: ps_fetch does all the network work and changes no file, so it can run in its own
+   thread; ps_merge_step then changes the patch system files, one repository file per call, so the caller can answer
+   other requests in between. The cache belongs to ps_fetch until it returns and to ps_merge_step after that. ---- */
+typedef struct { char name[256]; char sha[41]; char *xml; size_t len; } ps_item;   /* sha "" = not cacheable */
+typedef struct {
+    ps_item *items; int count, cap, next;
+    int listed, ignored, failed, scanned, files;
+    ps_result r;
+} ps_job;
+
+static ps_item *ps_job_add(ps_job *j) {
+    if (j->count == j->cap) {
+        int cap = j->cap ? j->cap * 2 : 64;
+        ps_item *bigger = realloc(j->items, (size_t)cap * sizeof *bigger);
+        if (!bigger) return NULL;
+        j->items = bigger; j->cap = cap;
+    }
+    ps_item *it = &j->items[j->count++];
+    memset(it, 0, sizeof *it);
+    return it;
+}
+
+static void ps_job_free(ps_job *j) {
+    for (int i = 0; i < j->count; i++) free(j->items[i].xml);
+    free(j->items);
+    j->items = NULL; j->count = j->cap = j->next = 0;
+}
+
+/* Downloads the listing of the repository's xml/ folder and every file in it that the cache does not cover. */
+static void ps_fetch(ps_job *j) {
+    memset(j, 0, sizeof *j);
     log_line("patches: sync started, listing %s", PS_LIST_URL);
     size_t list_len;
     char *list = ps_get(PS_LIST_URL, &list_len);
-    if (!list) { snprintf(r->message, sizeof(r->message), "Game patches: download failed, files not changed"); return; }
-    static ps_file files[PS_MAX_FILES];
-    int count = ps_scan(PS_DIR, files, PS_MAX_FILES);
-    if (count < 0) {
-        if (ps_mkdirs(PS_DIR)) { free(list); snprintf(r->message, sizeof(r->message), "Game patches: %s unavailable", PS_DIR); return; }
-        log_line("patches: %s did not exist, created", PS_DIR);
-        count = 0;
-    }
-    log_line("patches: %d title ID files in %s", count, PS_DIR);
+    if (!list) { j->failed = 1; return; }
     ps_cache_load();
-    int listed = 0, skipped = 0;
     for (const char *p = list; (p = strchr(p, '{'));) {
         const char *obj = p, *oe = ps_json_obj_end(p);
         if (!oe) break;
         p = oe;                                        /* skips nested objects such as _links */
         size_t ul, sl = 0;
         const char *url = ps_json_str(obj, oe, "download_url", &ul), *sha = ps_json_str(obj, oe, "sha", &sl);
-        if (!url) { skipped++; continue; }             /* folders have "download_url": null */
+        if (!url) { j->ignored++; continue; }          /* folders have "download_url": null */
         char u[256];
         if (ul >= sizeof(u) || strncmp(url, PS_RAW_PREFIX, strlen(PS_RAW_PREFIX)) || ul < 4 || memcmp(url + ul - 4, ".xml", 4)) {
-            log_line("patches: listing entry %.*s skipped (not a repository XML)", (int)(ul < 200 ? ul : 200), url); skipped++; continue;
+            log_line("patches: listing entry %.*s skipped (not a repository XML)", (int)(ul < 200 ? ul : 200), url); j->ignored++; continue;
         }
         memcpy(u, url, ul); u[ul] = 0;
         const char *repo_name = strrchr(u, '/') + 1;
-        listed++;
+        j->listed++;
         /* Files without a usable SHA (or a name the cache cannot hold) are always downloaded. */
         int cacheable = sha && ps_sha_ok(sha, sl) && strlen(repo_name) < sizeof ps_cache[0].name &&
                         !strpbrk(repo_name, " \t\r\n");
@@ -560,23 +583,52 @@ static void patch_sync(ps_result *r) {
             char why[48];
             if (ps_cache_files_exist(ce, PS_DIR, why, sizeof why)) {
                 log_line("patches: %s unchanged on GitHub (SHA %.7s), skipped", repo_name, sha);
-                r->skipped++; continue;
+                j->r.skipped++; continue;
             }
             log_line("patches: %s unchanged on GitHub but %s, downloading again", repo_name, why);
         }
         size_t len; char *xml = ps_get(u, &len);
-        if (!xml) { r->errors++; continue; }
-        int errors_before = r->errors;
-        ps_apply(r, PS_DIR, files, count, repo_name, xml, len);
-        char csv[sizeof ps_cache[0].ids];
-        int csv_ok = cacheable && ps_ids_csv(xml, len, repo_name, csv, sizeof csv);
-        free(xml);
-        if (csv_ok && r->errors == errors_before) ps_cache_set(repo_name, sha, csv);
+        ps_item *it = xml ? ps_job_add(j) : NULL;
+        if (!it) { free(xml); j->r.errors++; continue; }
+        snprintf(it->name, sizeof it->name, "%s", repo_name);
+        if (cacheable) snprintf(it->sha, sizeof it->sha, "%.40s", sha);
+        it->xml = xml; it->len = len;
     }
     free(list);
+}
+
+/* Merges the next downloaded file into the patch system files. Returns 1 while there is more to do; at 0 the job is
+   finished and freed, and the caller logs the summary in j->r.message. */
+static int ps_merge_step(ps_job *j) {
+    static ps_file files[PS_MAX_FILES];
+    ps_result *r = &j->r;
+    if (j->failed) { snprintf(r->message, sizeof(r->message), "Game patches: download failed, files not changed"); return 0; }
+    if (!j->scanned) {
+        j->scanned = 1;
+        ps_rename_count = 0;
+        j->files = ps_scan(PS_DIR, files, PS_MAX_FILES);
+        if (j->files < 0) {
+            if (ps_mkdirs(PS_DIR)) { ps_job_free(j); snprintf(r->message, sizeof(r->message), "Game patches: %s unavailable", PS_DIR); return 0; }
+            log_line("patches: %s did not exist, created", PS_DIR);
+            j->files = 0;
+        }
+        log_line("patches: %d title ID files in %s", j->files, PS_DIR);
+        return 1;
+    }
+    if (j->next < j->count) {
+        ps_item *it = &j->items[j->next++];
+        int errors_before = r->errors;
+        ps_apply(r, PS_DIR, files, j->files, it->name, it->xml, it->len);
+        char csv[sizeof ps_cache[0].ids];
+        if (it->sha[0] && ps_ids_csv(it->xml, it->len, it->name, csv, sizeof csv) && r->errors == errors_before)
+            ps_cache_set(it->name, it->sha, csv);
+        free(it->xml); it->xml = NULL;
+        return 1;
+    }
+    ps_job_free(j);
     ps_cache_save();
     ps_move_settings(r, PS_DIR);
-    log_line("patches: listing had %d repository XMLs, %d other entries skipped", listed, skipped);
+    log_line("patches: listing had %d repository XMLs, %d other entries skipped", j->listed, j->ignored);
     int changed = r->files_updated + r->files_created;
     if (!r->games && !r->skipped) snprintf(r->message, sizeof(r->message), "Game patches: no patch files found in the repository");
     else if (!r->games) snprintf(r->message, sizeof(r->message), "Game patches: up to date, %d file%s unchanged%s",
@@ -585,4 +637,65 @@ static void patch_sync(ps_result *r) {
                   r->games, r->games == 1 ? "" : "s", r->files_updated, r->files_updated == 1 ? "" : "s", r->files_created,
                   r->files_unchanged + r->skipped, r->files_unchanged + r->skipped == 1 ? "" : "s", r->renamed ? ", same patches renamed" : "", r->errors ? ", errors in log" : "", changed && r->backup_dir[0] ? "\nBackup: " : "",
                   changed && r->backup_dir[0] ? r->backup_dir : "");
+    return 0;
+}
+
+/* ---- "Patch updates" bar: its list and the icons of the listed games, apart from the patch sync so that they never
+   delay it. Same two parts: ps_recent_fetch in its own thread, ps_recent_save in the caller's. Whatever is missing
+   keeps the saved list, or the first letter of the game in place of its icon. ---- */
+#define PS_RECENT_SECONDS 15
+typedef struct {
+    char *list; size_t len;
+    struct { char tid[10]; char *jpg; size_t len; } icons[RECENT_MAX];
+} ps_recent_job;
+
+/* Icons for the games that are not installed: <first title ID>.jpg */
+static void ps_icon_path(char *out, size_t cap, const char *tid) { snprintf(out, cap, "%.190s/icons/%.9s.jpg", PS_CACHE_DIR, tid); }
+
+/* Starts no request once the given seconds have passed. */
+static void ps_recent_fetch(ps_recent_job *j, int seconds) {
+    struct timespec t0, t;
+    memset(j, 0, sizeof *j);
+    clock_gettime(CLOCK_MONOTONIC, &t0);
+    if (seconds <= 0 || !(j->list = ps_get(PS_RECENT_URL, &j->len))) return;
+    recent_game games[RECENT_MAX];
+    int n = recent_parse(j->list, games, RECENT_MAX);
+    for (int i = 0; i < n; i++) {
+        char path[224], url[160];
+        ps_icon_path(path, sizeof path, games[i].ids);
+        if (!access(path, F_OK)) continue;
+        clock_gettime(CLOCK_MONOTONIC, &t);
+        if (t.tv_sec - t0.tv_sec >= seconds) { log_line("patches: icons not finished in %d s, the rest at the next update", seconds); return; }
+        snprintf(j->icons[i].tid, sizeof j->icons[i].tid, "%.9s", games[i].ids);
+        snprintf(url, sizeof url, PS_ICON_URL, games[i].ids);
+        j->icons[i].jpg = ps_get(url, &j->icons[i].len);
+    }
+}
+
+/* Saves a valid list that differs from the saved one, and the icons. Returns 1 when something was saved. */
+static int ps_recent_save(ps_recent_job *j) {
+    recent_game first; size_t n = 0; int saved = 0;
+    if (j->list && recent_parse(j->list, &first, 1)) {
+        char path[224]; snprintf(path, sizeof path, "%.190s/%s", PS_CACHE_DIR, PS_RECENT_NAME);
+        char *old = ps_read(path, PS_MAX_FILE, &n);
+        if (!old || n != j->len || memcmp(old, j->list, n)) {
+            if (ps_mkdirs(PS_CACHE_DIR) || ps_write(PS_CACHE_DIR, PS_RECENT_NAME, j->list, j->len))
+                log_line("patches: saving %s failed (errno %d)", path, errno);
+            else saved = 1;
+        }
+        free(old);
+    }
+    for (int i = 0; i < RECENT_MAX; i++) {
+        const unsigned char *p = (const unsigned char *)j->icons[i].jpg; n = j->icons[i].len;
+        if (p && n >= 4 && n <= RECENT_ICON_MAX && p[0] == 0xFF && p[1] == 0xD8 && p[2] == 0xFF) {
+            char dir[200], name[16];
+            snprintf(dir, sizeof dir, "%.190s/icons", PS_CACHE_DIR); snprintf(name, sizeof name, "%.9s.jpg", j->icons[i].tid);
+            if (ps_mkdirs(dir) || ps_write(dir, name, j->icons[i].jpg, n)) log_line("patches: saving icon %s failed (errno %d)", name, errno);
+            else saved = 1;
+        }
+        free(j->icons[i].jpg);
+    }
+    free(j->list);
+    memset(j, 0, sizeof *j);
+    return saved;
 }

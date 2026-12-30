@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.9.1
+
+Restart the console before you switch to this version, and do not load an older NeoEnabler first.
+
+### Added
+
+- **Patch updates** at the top of the panel: the last 5 games that were added to NeoEnabler or got new patches. The arrows
+  scroll to older updates and back. Select a game you have installed to open its patches. The list comes with the patch update.
+- **GPU Boost and CPU Boost in the status**, with their state, their clock and a button to turn each one on or off. The
+  clock is the current one while a game runs, and the one that will be used when no game is open. State and clock update
+  by themselves every two seconds. The panel for older browsers now has these controls too.
+
+### Changed
+
+- **GPU Boost and CPU Boost are now on by default** on firmware 13.20 and 13.60, the versions they work on. The first
+  time you open this version it turns both on, also if you had them off, and shows a notice on the screen. If you turn
+  one off after that, it stays off.
+- The GPU clock and CPU clock tabs are now called GPU Boost and CPU Boost, and show whether each one is on.
+- **GPU Boost uses 2350 MHz by default on the PS5 Pro.** The standard PS5 stays at 2200 MHz. If you have a PS5 Pro, 2200 MHz
+  saved by an older version changes to 2350 MHz once; you can pick another value in the GPU Boost tab.
+- Boost choices are saved right away, so the Save Settings button is gone.
+
+### Fixed
+
+- **The panel opens right away without internet.** At startup, the panel did not answer until the patch update finished,
+  which took up to 30 seconds on a network without internet. The update now runs in the background, at startup and with
+  Update Patches, and the panel shows the result when it is done.
+- Games started while the patches are being updated are now handled as usual, with Pro mode and 8GB Mode.
+
 ## 0.9.0
 
 Restart the console before you switch to this version, and do not load an older NeoEnabler first.

@@ -12,6 +12,8 @@
 static char test_dir[64], backup_root[64];
 #define PS_DIR test_dir
 #define PS_BACKUP_ROOT backup_root
+static char cache_root[96] = "/dev/null/none";   /* no cache until the last part */
+#define PS_CACHE_DIR cache_root
 #define PS_NO_HTTP 1
 
 static void log_line(const char *fmt, ...) {
@@ -30,7 +32,8 @@ static int write_file(const char *path, const void *data, size_t size) {
 static const char *repo_dir;
 static char *listing;
 static int fail_listing;
-static const char *fail_file;
+static const char *fail_file, *recent_text, *icon_data;
+static int icon_gets, list_gets;
 static int downloads;
 
 static char *slurp(const char *path, size_t *len) {
@@ -55,6 +58,19 @@ static char *ps_get(const char *url, size_t *len) {
         if (fail_listing) return NULL;
         *len = strlen(listing);
         return strdup(listing);
+    }
+    if (!strcmp(url, PS_RECENT_URL)) {
+        list_gets++;
+        if (!recent_text) return NULL;
+        *len = strlen(recent_text);
+        return strdup(recent_text);
+    }
+    if (strstr(url, "/recent-icons/")) {
+        icon_gets++;
+        assert(strstr(url, "main/recent-icons/CUSA02636.jpg"));
+        if (!icon_data) return NULL;
+        *len = strlen(icon_data);
+        return strdup(icon_data);
     }
     assert(!strncmp(url, PS_RAW_PREFIX, strlen(PS_RAW_PREFIX)));
     const char *name = strrchr(url, '/') + 1;
@@ -184,6 +200,22 @@ static int count_of(const char *s, size_t n, const char *pat) {
     int c = 0;
     for (const char *p = s; (p = xm_find(p, (size_t)(s + n - p), pat)); p++) c++;
     return c;
+}
+
+/* A whole sync, as the manager runs it: the download, then one merge step at a time. The download must not change
+   any patch file, and each step merges at most one repository file. */
+static void patch_sync(ps_result *r) {
+    static ps_job job;
+    static ps_file scan[PS_MAX_FILES];
+    int nb = ps_scan(test_dir, scan, PS_MAX_FILES);
+    ps_fetch(&job);
+    assert(ps_scan(test_dir, scan, PS_MAX_FILES) == nb);
+    assert(!job.r.files_updated && !job.r.files_created && !job.r.files_unchanged);
+    int steps = 0, games = 0, items = job.count;
+    for (; ps_merge_step(&job); steps++) { assert(job.r.games - games <= 1); games = job.r.games; }
+    assert(job.failed ? !steps : steps == items + 1);
+    assert(!job.items && !job.count);
+    *r = job.r;
 }
 
 int main(int argc, char **argv) {
@@ -353,6 +385,29 @@ int main(int argc, char **argv) {
     s = get(test_dir, ids[0][0], &n);
     assert(strstr(s, "Name=\"Regional entry\"") && count_of(s, n, "<Metadata") == 1 + count_of(g->xml, g->len, "<Metadata"));
     free(s);
+
+    /* "Patch updates" list: saved when valid and different; a failed or damaged download keeps the saved one. */
+    snprintf(cache_root, sizeof cache_root, "%s/cache", root);
+    static ps_recent_job rj;
+    recent_text = "2026-12-29\tgame\tCUSA02636\tUntil Dawn\n";
+    patch_sync(&r); assert(!list_gets && !icon_gets);                               /* the sync never waits for the bar */
+    ps_recent_fetch(&rj, 0); assert(!list_gets && !ps_recent_save(&rj));              /* no time left: no request */
+    ps_recent_fetch(&rj, 15); assert(!get(cache_root, PS_RECENT_NAME, &n));           /* the download saves nothing */
+    assert(ps_recent_save(&rj) && list_gets == 1 && icon_gets == 1);
+    s = get(cache_root, PS_RECENT_NAME, &n); assert(s && !strcmp(s, recent_text)); free(s);
+    char icons[128]; snprintf(icons, sizeof icons, "%s/icons", cache_root);
+    icon_data = "<html>error</html>";                                              /* not an icon: ignored, asked for again */
+    ps_recent_fetch(&rj, 15); assert(!ps_recent_save(&rj) && !get(icons, "CUSA02636.jpg", &n));
+    icon_data = "\xFF\xD8\xFF\xE0 icon";
+    ps_recent_fetch(&rj, 15); assert(ps_recent_save(&rj));
+    s = get(icons, "CUSA02636.jpg", &n); assert(s && !strcmp(s, icon_data)); free(s);
+    ps_recent_fetch(&rj, 15); assert(!ps_recent_save(&rj) && icon_gets == 3);         /* saved: not downloaded again */
+    const char *kept = recent_text, *damaged[] = {NULL, "", "<html>error</html>"};
+    for (int i = 0; i < 3; i++) {
+        recent_text = damaged[i];
+        ps_recent_fetch(&rj, 15); assert(!ps_recent_save(&rj));
+        s = get(cache_root, PS_RECENT_NAME, &n); assert(s && !strcmp(s, kept)); free(s);
+    }
 
     char cmd[600]; snprintf(cmd, sizeof(cmd), "rm -rf '%s'", root);
     assert(!system(cmd));

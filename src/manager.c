@@ -39,7 +39,7 @@ static void log_line(const char *fmt, ...);
 #include "log_mirror.h"
 
 #define PORT 8765
-#define VERSION "NeoEnabler 0.9.0"
+#define VERSION "NeoEnabler 0.9.1"
 typedef struct {
     uint32_t app_id; uint64_t unknown1; char title_id[10]; uint32_t apptype; char unknown2[8];
     uint32_t attribute; /* param.sfo ATTRIBUTE as launched, including the hook change */
@@ -89,14 +89,18 @@ static size_t log_stamp(char *out, size_t cap) {
 /* Appends to a log file and fsyncs. Past `max` bytes the file becomes `old` and a new one starts. */
 static void append_log(const char *path, const char *old, size_t max, const char *data, size_t n) {
     static int dir_ready;
+    static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;   /* the patch download logs from its own thread */
+    pthread_mutex_lock(&lock);
     if (!dir_ready) { mkdir(NEO_LOG_DIR, 0777); dir_ready = 1; }
     int fd = open(path, O_WRONLY | O_CREAT | O_APPEND, 0644);
-    if (fd < 0) return;
-    if (write(fd, data, n) < 0) { close(fd); return; }
-    fsync(fd);
-    off_t size = lseek(fd, 0, SEEK_END);
-    close(fd);
-    if (old && (size_t)size > max) { unlink(old); rename(path, old); }
+    if (fd >= 0) {
+        int ok = write(fd, data, n) >= 0;
+        if (ok) fsync(fd);
+        off_t size = ok ? lseek(fd, 0, SEEK_END) : 0;
+        close(fd);
+        if (ok && old && (size_t)size > max) { unlink(old); rename(path, old); }
+    }
+    pthread_mutex_unlock(&lock);
 }
 
 static void file_log(const char *kind, const char *line, size_t n) {
@@ -199,6 +203,7 @@ static int write_file(const char *path, const void *data, size_t size) {
 #include "games.h"
 #include "module_patches.h"
 static char patches_message[256] = "Not checked yet";
+static int patches_busy(void);
 
 #define SETTINGS_PATH "/data/neo-settings"
 
@@ -222,20 +227,27 @@ static void console_detect_model(void) {
     for (char *p = model; *p; p++) if (*p < 32 || *p > 126) *p = ' ';
     console_is_pro = strstr(model, "CFI-7") != NULL;
     gpu_set_model(console_is_pro);
+    gpu_configure(0, gpu_default_mhz());
     log_line("console: model \"%s\" -> %s, GPU target limit %u MHz", model[0] ? model : "unknown",
              console_is_pro ? "PS5 Pro" : "PS5", gpu_model_max);
 }
 
 /* Advanced overrides: Pro mode for every PS4 game, and 8 GiB kept on. */
 static int force_neo, force_8gib;
+/* The saved settings already know that the boosts are on by default (see settings.h), so "off" is the user's choice. */
+static int boost_default_done;
+static int settings_save(void);
 
 static void settings_load(void) {
-    FILE *f = fopen(SETTINGS_PATH, "rb");
-    if (!f) return;
     char buf[1024] = {0};
-    size_t used = fread(buf, 1, sizeof(buf) - 1, f);
-    if (ferror(f) || !feof(f)) { fclose(f); log_line("settings: unreadable or oversized file ignored"); return; }
-    if (used) {
+    FILE *f = fopen(SETTINGS_PATH, "rb");
+    if (f) {
+        size_t used = fread(buf, 1, sizeof(buf) - 1, f);
+        int bad = ferror(f) || !feof(f) || strlen(buf) != used;
+        fclose(f);
+        if (bad) { log_line("settings: unreadable or oversized file ignored"); return; }
+    } else if (errno != ENOENT) { log_line("settings: cannot open the file (errno %d), ignored", errno); return; }
+    {
         neo_settings cfg;
         if (neo_settings_parse(buf, &cfg)) log_line("settings: invalid GPU or CPU clock values; boost disabled for the invalid one");
         force_neo = cfg.force_neo;
@@ -248,14 +260,20 @@ static void settings_load(void) {
             log_line("settings: force_8gib=1 ignored, 8GB Mode is not supported on firmware %x.%02x",
                      (fw_raw_version() >> 24) & 0xff, (fw_raw_version() >> 16) & 0xff);
         if (cfg.memory && !cfg.force_8gib) log_line("settings: memory_8gib=1 of an older version ignored; 8GB Mode now follows the game patches");
+        boost_default_done = cfg.boost_default;
+        if (!boost_default_done && (gpu.enabled || cpu.enabled)) {   /* nothing is on without a supported firmware */
+            boost_default_done = 1;
+            int saved = !settings_save();
+            log_line("settings: GPU and CPU Boost turned on by default (gpu %d, cpu %d)%s", gpu.enabled, cpu.enabled, saved ? "" : " (settings not saved)");
+            notify("NeoEnabler: GPU Boost and CPU Boost are now on by default for PS4 games. You can turn them off in the panel.");
+        }
     }
-    fclose(f);
 }
 
 static int settings_save(void) {
     neo_settings cfg = {.neo = 1, .memory = force_8gib, .gpu_enabled = gpu.enabled, .gpu_mhz = gpu.target,
                         .cpu_enabled = cpu.enabled, .cpu_mhz = cpu.target,
-                        .force_neo = force_neo, .force_8gib = force_8gib};
+                        .force_neo = force_neo, .force_8gib = force_8gib, .boost_default = boost_default_done};
     char buf[256]; int n = neo_settings_format(&cfg, buf, sizeof(buf));
     if (n < 0 || write_file(SETTINGS_PATH ".tmp", buf, (size_t)n)) return -1;
     return rename(SETTINGS_PATH ".tmp", SETTINGS_PATH);
@@ -562,6 +580,12 @@ static int gpu_game_pid(void) {
 }
 
 /* Restore both clocks; both are always attempted. Nonzero when either failed. */
+/* The boosts are on by default, so turning one off has to last: every change made in the panel is saved. */
+static void boost_save(void) {
+    boost_default_done = 1;
+    if (settings_save()) log_line("settings: boost choice not saved (errno %d)", errno);
+}
+
 static int clocks_restore(void) {
     int pid = gpu_game_pid(); int g = gpu_request(0, gpu.target, pid);
     int c = cpu_request(0, cpu.target, pid);
@@ -655,7 +679,20 @@ static const char page_head[] =
     ".tag{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:600;"
     "color:var(--amber);border:1px solid rgba(242,189,93,.45);vertical-align:1px}"
     ".state{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600;background:var(--surface-2)}"
-    ".on{background:rgba(82,211,154,.18);color:var(--green)}.off{color:var(--muted)}"
+    ".on{background:rgba(82,211,154,.18);color:var(--green)}.off{color:var(--muted)}.unk{color:var(--amber)}"
+    "nav a.boost{display:flex;align-items:center;gap:8px;color:var(--text);font-weight:600}nav .state{padding:1px 8px;font-size:11px}"
+    ".row{display:flex;align-items:center;gap:8px;margin-top:6px}.row button{margin:0 0 0 auto;padding:3px 10px;font-size:12px}"
+    ".news{margin:0 0 16px;padding:12px 14px 14px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius)}"
+    ".news h2{font-size:15px;margin:0 0 10px}.news>div{display:flex;gap:10px}"
+    ".list{flex:1;min-width:0;display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 40px)/5);gap:10px;overflow-x:auto;"
+    "scroll-behavior:smooth;scroll-snap-type:x mandatory;scrollbar-width:none}.list>*{scroll-snap-align:start}.list::-webkit-scrollbar{display:none}"
+    "@media(max-width:1100px){.list{grid-auto-columns:calc((100% - 10px)/2)}}@media(max-width:560px){.list{grid-auto-columns:100%}}"
+    ".new{display:flex;align-items:center;gap:10px;margin:0;padding:8px;text-align:left;font-size:12px;"
+    "background:var(--surface-2);border:1px solid var(--line);border-radius:10px;min-width:0}button.new{border-color:var(--blue)}"
+    ".ico{flex:none;position:relative;width:44px;height:44px;border-radius:8px;overflow:hidden;background:var(--line);text-align:center;font:700 18px/44px system-ui}"
+    ".ico img{position:absolute;left:0;top:0;width:44px;height:44px;object-fit:cover}.what{min-width:0}"
+    ".what b,.what small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.what b{font-size:14px}"
+    ".more{flex:none;width:36px;margin:0;padding:0;font-size:22px;line-height:1}.more:disabled{opacity:.3;cursor:default}"
     "button{font:inherit;color:var(--text);background:var(--surface-2);border:1px solid var(--line);border-radius:10px;"
     "padding:7px 13px;margin:8px 8px 0 0;cursor:pointer}button:hover{border-color:var(--blue)}button:disabled{opacity:.45;cursor:default}"
     "button.danger{background:#3a1f1d;border-color:#5c2c28}"
@@ -675,18 +712,71 @@ static const char page_head[] =
 /* v4 hook still in ShellCore (forces NEO regardless of this manager's hook). */
 static int v4_active(const shell_t *s) { return s->pid > 0 && s->frame && v4_state(s->pid, s->frame) == V4_PRESENT; }
 
+/* Boost state for the tabs and the status: "active" while a game runs with it, "on" when it waits for one. */
+static const char *boost_class(int available, int enabled, int blocked) { return !available ? "off" : blocked ? "unk" : enabled ? "on" : "off"; }
+static const char *boost_text(int available, int enabled, int applied, int blocked) {
+    return !available ? "unavailable" : blocked ? "stopped" : !enabled ? "off" : applied ? "active" : "on";
+}
+
+static void boost_tab(sbuf *b, const char *name, const char *path, int current, int enabled, int applied, int blocked) {
+    sb_printf(b, "<a class=boost href=%s%s>%s <span class='state %s' id=tab-%s>%s</span></a>", path, current ? " aria-current=page" : "",
+              name, boost_class(1, enabled, blocked), path + 1, boost_text(1, enabled, applied, blocked));
+}
+
 static void page_header(sbuf *b, const char *active) {
     uint32_t fw_raw = fw_raw_version();
     sb_printf(b, "%s<header><div class=brand><div class=mark>N</div><h1>NeoEnabler <small>FW %x.%02x</small></h1></div>"
-              "<nav aria-label='Pages'><a href=/%s>Games</a>%s%s%s%s%s%s</nav>"
-              "<form method=post><button class=danger formaction=/quit>Quit</button></form></header>",
-              page_head, (fw_raw >> 24) & 0xff, (fw_raw >> 16) & 0xff,
-              !strcmp(active, "games") ? " aria-current=page" : "",
-              gpu_available() ? "<a href=/gpu" : "", gpu_available() && !strcmp(active, "gpu") ? " aria-current=page" : "",
-              gpu_available() ? ">GPU clock</a>" : "",
-              cpu_available() ? "<a href=/cpu" : "", cpu_available() && !strcmp(active, "cpu") ? " aria-current=page" : "",
-              cpu_available() ? ">CPU clock</a>" : "");
+              "<nav aria-label='Pages'><a href=/%s>Games</a>",
+              page_head, (fw_raw >> 24) & 0xff, (fw_raw >> 16) & 0xff, !strcmp(active, "games") ? " aria-current=page" : "");
+    if (gpu_available()) boost_tab(b, "GPU Boost", "/gpu", !strcmp(active, "gpu"), gpu.enabled, gpu.applied, gpu.blocked);
+    if (cpu_available()) boost_tab(b, "CPU Boost", "/cpu", !strcmp(active, "cpu"), cpu.enabled, cpu.applied, cpu.blocked);
+    sb_printf(b, "</nav><form method=post><button class=danger formaction=/quit>Quit</button></form></header>");
 }
+
+/* What the status shows of one boost. mhz: the clock read while a game runs with it, the one it will use while it waits for
+   a game, 0 when there is nothing to show. */
+typedef struct { const char *name, *which; int available, enabled, applied, blocked; unsigned mhz; } boost_view;
+static boost_view boost_view_of(int is_gpu) {
+    boost_view v = is_gpu ? (boost_view){"GPU Boost", "gpu", gpu_available(), gpu.enabled, gpu.applied, gpu.blocked, 0}
+                          : (boost_view){"CPU Boost", "cpu", cpu_available(), cpu.enabled, cpu.applied, cpu.blocked, 0};
+    if (!v.available || !v.enabled || v.blocked) return v;
+    if (v.applied) v.mhz = is_gpu ? (gpu.reading_valid ? gpu.actual : 0) : cpu.reading_valid ? cpu.actual : 0;
+    else v.mhz = is_gpu ? gpu.target : CPU_DEFAULT_MHZ;   /* the CPU driver picks the fastest state whatever target is saved */
+    return v;
+}
+
+/* State, clock and a button that turns the boost on or off. */
+static void boost_row(sbuf *b, const char *hid, boost_view v) {
+    sb_printf(b, "<form method=post class=row>%s<input type=hidden name=which value=%s><input type=hidden name=on value=%d>"
+                 "<span>%s <span class='state %s' id=boost-%s>%s</span> <small id=boost-%s-mhz>", hid, v.which, !v.enabled, v.name,
+              boost_class(v.available, v.enabled, v.blocked), v.which, boost_text(v.available, v.enabled, v.applied, v.blocked), v.which);
+    if (v.mhz) sb_printf(b, "%u MHz", v.mhz);
+    sb_printf(b, "</small></span>");
+    if (v.available) sb_printf(b, " <button formaction=/boost/set>%s</button>", v.enabled ? "Turn off" : "Turn on");
+    sb_printf(b, "</form>");
+}
+
+/* GET /boost/status: one line per boost, "which|class|state|MHz". */
+static void serve_boost_status(int fd) {
+    char body[160]; size_t n = 0;
+    for (int is_gpu = 1; is_gpu >= 0; is_gpu--) {
+        boost_view v = boost_view_of(is_gpu);
+        n += (size_t)snprintf(body + n, sizeof body - n, "%s|%s|%s|%u\n", v.which, boost_class(v.available, v.enabled, v.blocked),
+                              boost_text(v.available, v.enabled, v.applied, v.blocked), v.mhz);
+    }
+    reply(fd, "200 OK", "text/plain; charset=utf-8", body);
+}
+
+/* Keeps the state and clock of the boosts current in the status and in the tabs, every two seconds. Written for the browser
+   of older firmwares too. The clock is hidden while the manager does not answer. */
+static const char boost_script[] =
+    "<script>(function(){clearTimeout(window.neoBoostTimer);function el(i){return document.getElementById(i);}"
+    "function again(){window.neoBoostTimer=setTimeout(check,2000);}"
+    "function lost(){var i,m=['gpu','cpu'];for(i=0;i<2;i++)if(el('boost-'+m[i]+'-mhz'))el('boost-'+m[i]+'-mhz').textContent='';again();}"
+    "function check(){if(!el('boost-gpu'))return;var x=new XMLHttpRequest();x.open('GET','/boost/status?'+new Date().getTime());x.onerror=lost;"
+    "x.onload=function(){if(x.status!==200){lost();return;}var l=x.responseText.split('\\n'),i,k,f,e;for(i=0;i<l.length;i++){f=l[i].split('|');"
+    "if(f.length<4||!el('boost-'+f[0]))continue;for(k=0;k<2;k++){e=el((k?'tab-':'boost-')+f[0]);if(e){e.className='state '+f[1];e.textContent=f[2];}}"
+    "el('boost-'+f[0]+'-mhz').textContent=+f[3]?f[3]+' MHz':'';}again();};x.send();}again();})();</script>";
 
 /* Status, game patches update, logs and the advanced overrides. In the legacy panel the forms carry legacy=1, so the
    answer is the legacy page again. */
@@ -703,10 +793,18 @@ static void page_status(sbuf *b, int legacy) {
               "<div class=card><h2>Status</h2>"
               "<div>PS4 Pro mode <span class='state %s'>%s</span></div>"
               "<div style='margin-top:6px'>8GB Mode <span class='state %s'>%s</span></div>"
-              "<div style='margin-top:6px'>120 Hz mode <span class='state %s'>%s</span></div>"
-              "<p><small>Pro mode, 8GB Mode and 120 Hz mode follow the enabled patches of each game. 8GB Mode and 120 Hz mode "
+              "<div style='margin-top:6px'>120 Hz mode <span class='state %s'>%s</span></div>",
+              st == HOOK_ON && running_pro == 1 ? "on" : "off",
+              st != HOOK_ON ? state_text(st) : running_pro == 1 ? "enabled" : running_pro == 0 ? "disabled" : "ready",
+              memory.state == MB_8GIB ? "on" : "off",
+              memory.state == MB_8GIB ? "enabled" : !fw_raw_version() ? "firmware unavailable" : !memory_supported() ? "not supported" : !mem_ok ? "unavailable" : "ready",
+              hz120 == 1 ? "on" : "off", hz120 == 1 ? "enabled" : hz120 == 0 ? "ready" : "unavailable");
+    boost_row(b, hid, boost_view_of(1));
+    boost_row(b, hid, boost_view_of(0));
+    sb_printf(b,
+              "<p><small>GPU Boost and CPU Boost keep the console at a higher clock while a PS4 game runs. Pro mode, 8GB Mode and 120 Hz mode follow the enabled patches of each game. 8GB Mode and 120 Hz mode "
               "return to their original state when the game closes.</small></p><b>Game running</b><ul>%s</ul></div>"
-              "<div class=card><h2>Game patches</h2><p>%s</p><small>Downloads the patches from the NeoEnabler repository "
+              "<div class=card><h2>Game patches</h2><p id=patches-state>%s</p><small>Downloads the patches from the NeoEnabler repository "
               "into " PS_DIR ". Changed files are backed up to " PS_BACKUP_ROOT " first.</small>"
               "<form method=post>%s<button formaction=/patches/update>Update Patches</button></form></div>"
               "<div class=card><h2>Logs</h2><small>Kernel logs, including every NeoEnabler step.</small>"
@@ -724,11 +822,6 @@ static void page_status(sbuf *b, int legacy) {
               "<span class='state %s'>%s</span><br><small>Not recommended, it can cause issues without a dedicated patch.</small><br>"
               "<button formaction=/advanced/memory%s>%s</button></form></div>"
               "<small style='text-align:center'>" VERSION "</small></aside>",
-              st == HOOK_ON && running_pro == 1 ? "on" : "off",
-              st != HOOK_ON ? state_text(st) : running_pro == 1 ? "enabled" : running_pro == 0 ? "disabled" : "ready",
-              memory.state == MB_8GIB ? "on" : "off",
-              memory.state == MB_8GIB ? "enabled" : !fw_raw_version() ? "firmware unavailable" : !memory_supported() ? "not supported" : !mem_ok ? "unavailable" : "ready",
-              hz120 == 1 ? "on" : "off", hz120 == 1 ? "enabled" : hz120 == 0 ? "ready" : "unavailable",
               running, patches_esc, hid, hid,
               hid, hz120 != 1, hz120 == 1 ? "on" : "off", hz120 == 1 ? "enabled" : hz120 == 0 ? "disabled" : "unavailable",
               hz120 < 0 ? " disabled" : "", hz120 == 1 ? "Turn off" : "Turn on",
@@ -736,6 +829,16 @@ static void page_status(sbuf *b, int legacy) {
               hid, !force_8gib, force_8gib && mem_ok ? "on" : "off",
               !force_8gib ? "off" : mem_ok ? "on" : "requested, not available", !force_8gib && !mem_ok ? " disabled" : "",
               force_8gib ? "Turn off" : "Turn on");
+    sb_printf(b, "%s", boost_script);
+    /* While patches download: shows the result when it arrives, and reloads the games when patch files changed.
+       Written for the browser of older firmwares too. */
+    if (patches_busy())
+        sb_printf(b, "<script>(function(){clearTimeout(window.neoPatchTimer);function again(){window.neoPatchTimer=setTimeout(check,1000);}"
+                  "function check(){var e=document.getElementById('patches-state'),x=new XMLHttpRequest();if(!e)return;"
+                  "x.open('GET','/patches/status?'+new Date().getTime());x.onerror=again;"
+                  "x.onload=function(){if(x.status!==200)return;var t=x.responseText,n=t.indexOf('\\n'),s=t.substring(0,n);"
+                  "if(s==='changed'){window.location.replace('%s');return;}"
+                  "e.textContent=t.substring(n+1);if(s==='busy')again();};x.send();}again();})();</script>", legacy ? "/legacy" : "/");
 }
 
 /* Set for a request of the legacy panel (its paths, or legacy=1 in the form): pages answer with the legacy panel. */
@@ -805,7 +908,16 @@ static const char legacy_head[] =
     ".tag{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:10px;font-size:11px;font-weight:bold;"
     "color:#f2bd5d;border:1px solid #6b5a33}"
     ".state{display:inline-block;padding:2px 10px;border-radius:10px;font-size:12px;font-weight:bold;background:#171f2d}"
-    ".state.on{background:#173a2d;color:#52d39a}.state.off{color:#95a2b8}"
+    ".state.on{background:#173a2d;color:#52d39a}.state.off{color:#95a2b8}.state.unk{color:#f2bd5d}"
+    ".row{margin-top:6px}.row button{margin:0 0 0 8px;padding:3px 10px;font-size:12px}"
+    ".news{margin:0 0 14px;padding:10px 12px 4px;background:#111722;border:1px solid #263145;border-radius:14px}.news h2{font-size:15px;margin:0 0 8px}"
+    ".news>div{position:relative;max-width:1132px;padding:0 50px 0 46px}.list{overflow:hidden;white-space:nowrap}"
+    ".new{display:inline-block;vertical-align:top;position:relative;width:200px;height:62px;margin:0 8px 8px 0;padding:11px 8px 0 62px;font-size:12px;"
+    "color:#f4f7fb;text-decoration:none;background:#171f2d;border:1px solid #263145;border-radius:10px}a.new{border-color:#55a7ff}"
+    ".ico{position:absolute;left:8px;top:8px;width:44px;height:44px;border-radius:8px;overflow:hidden;background:#263145;text-align:center;font:bold 18px/44px sans-serif}"
+    ".ico img{position:absolute;left:0;top:0;width:44px;height:44px}"
+    ".what b,.what small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.what b{font-size:14px}"
+    ".more{position:absolute;top:0;width:38px;height:62px;margin:0;padding:0;font-size:22px}.more[disabled]{opacity:.3}#older{right:0}#newer{left:0}"
     "details summary{cursor:pointer;color:#95a2b8;font-size:13px}ul{margin:6px 0 0;padding-left:18px}small{color:#95a2b8}"
     "</style></head><body>";
 
@@ -817,11 +929,43 @@ static void legacy_header(sbuf *b, const char *msg) {
     if (msg && msg[0]) { sb_printf(b, "<p class=msg>"); sb_esc(b, msg); sb_printf(b, "</p>"); }
 }
 
+/* "Patch updates" bar: the games of the saved list (patch_sync.h), five in view; the arrows scroll it sideways. An installed game
+   opens its patches. /icon/ has the icon of the installed game or the downloaded one; without it the first letter stays. */
+static const char recent_script[] =   /* also for the browsers of the legacy panel: moves by whole games */
+    "<script>(function(){var l=document.getElementById('updates'),a=document.getElementById('newer'),z=document.getElementById('older'),c=l.children;"
+    "function state(){a.disabled=l.scrollLeft<2;z.disabled=l.scrollLeft+l.clientWidth>l.scrollWidth-2;}"
+    "function move(d){var p=c.length>1?c[1].offsetLeft-c[0].offsetLeft:l.clientWidth;"
+    "l.scrollLeft+=d*p*Math.max(1,Math.floor((l.clientWidth+12)/p));setTimeout(state,50);}"
+    "a.onclick=function(){move(-1);};z.onclick=function(){move(1);};l.onscroll=state;window.addEventListener('resize',state);state();})();</script>";
+static void page_recent(sbuf *b, const game_t *g, int n, int legacy) {
+    static recent_game list[RECENT_MAX];
+    size_t len; char *text = ps_read(PS_CACHE_DIR "/" PS_RECENT_NAME, PS_MAX_FILE, &len);
+    int count = text ? recent_parse(text, list, RECENT_MAX) : 0;
+    free(text);
+    if (!count) return;
+    sb_printf(b, "<section class=news aria-label='Patch updates'><h2>Patch updates</h2><div>"
+                 "<button type=button class=more id=newer title='Newer updates'>&#8249;</button><div class=list id=updates>");
+    for (int i = 0; i < count; i++) {
+        const char *tid = NULL; char day[16] = "", first = list[i].title[0];
+        for (int k = 0; k < n && !tid; k++) if (recent_has(&list[i], g[k].tid)) tid = g[k].tid;
+        recent_day(list[i].date, day, sizeof day);
+        if (!tid) sb_printf(b, "<div class=new>");
+        else if (legacy) sb_printf(b, "<a class=new href='/legacy/patches?tid=%s'>", tid);
+        else sb_printf(b, "<button type=button class=new data-open=w-%s>", tid);
+        sb_printf(b, "<span class=ico>%c", (first >= 'A' && first <= 'Z') || (first >= 'a' && first <= 'z') || (first >= '0' && first <= '9') ? first : ' ');
+        sb_printf(b, "<img src='/icon/%.9s' alt='' onerror=\"this.style.display='none'\"></span><span class=what><b>", tid ? tid : list[i].ids);
+        sb_esc(b, list[i].title);
+        sb_printf(b, "</b><small>%s, %s</small></span>%s", list[i].new_game ? "New game" : "Updated", day, !tid ? "</div>" : legacy ? "</a>" : "</button>");
+    }
+    sb_printf(b, "</div><button type=button class=more id=older title='Older updates'>&#8250;</button></div></section>%s", recent_script);
+}
+
 /* Legacy games page: search, one card per game (icon, name, title ID, Play, Patches), then the status. */
 static void serve_legacy(int fd, const char *msg, const char *q) {
     sbuf b = {0};
     legacy_header(&b, msg);
     int n, shown = 0; game_t *g = games_scan(&n);
+    page_recent(&b, g, n, 1);
     if (n) {
         sb_printf(&b, "<form method=post action=/legacy><input type=text name=q value='");
         sb_esc(&b, q);
@@ -908,8 +1052,9 @@ static void serve_page(int fd, const char *msg) {
     page_header(&b, "games");
     sb_printf(&b, "<main>");
     if (msg) { sb_printf(&b, "<p class=msg>"); sb_esc(&b, msg); sb_printf(&b, "</p>"); }
-    sb_printf(&b, "<div class=layout><section aria-label='Games'>");
     int n; game_t *g = games_scan(&n);
+    page_recent(&b, g, n, 0);
+    sb_printf(&b, "<div class=layout><section aria-label='Games'>");
     size_t sl; char *settings = settings_read(&sl);
     int mem_ok = memory_available();
     if (n) sb_printf(&b, "<input type=search id=game-search class=search placeholder='Search by name or title ID' "
@@ -1007,13 +1152,13 @@ static void serve_gpu_page(int fd, const char *msg) {
     snprintf(range, sizeof range, "%s: choose a target from %u to %u MHz.", console_is_pro ? "PS5 Pro" : "PS5", GPU_MIN_MHZ, gpu_model_max);
     sbuf hb = {0};
     page_header(&hb, "gpu");
-    static char body[16384];
+    static char body[24576];
     snprintf(body, sizeof body,
         "%s<main>"
         "%s%s%s<div class=grid>"
         "<div class=card><b>Current GPU clock</b><div class=metric id=gpu-current>%s</div>"
         "<small>Live SMU reading. Updates every two seconds.</small></div>"
-        "<div class=card><b>Clock boost</b> <span class='state %s' id=gpu-state>%s</span>"
+        "<div class=card><b>GPU Boost</b> <span class='state %s' id=gpu-state>%s</span>"
         "<p id=gpu-detail>%s</p><small>Previous clock: <span id=gpu-previous>%s</span></small></div>"
         "<div class='card wide'><form method=post><label for=gpu-target><b>Target GPU clock</b></label>"
         "<p><output id=gpu-value for=gpu-target>%u</output> MHz</p>"
@@ -1022,8 +1167,7 @@ static void serve_gpu_page(int fd, const char *msg) {
         "<button formaction=/gpu/disable%s>Disable boost</button></div></form>"
         "<p class=notice>%s Actual frequency may be lower. Power and thermal controls remain active.</p>"
         "<small>Applies to PS4 games in base or NEO mode. A saved target is requested on the next PS4 launch. "
-        "Disable restores the clock captured for the running game. Use Save Settings to keep your choice.</small>"
-        "<form method=post><input type=hidden name=view value=gpu><button formaction=/settings/save>Save Settings</button></form>"
+        "Disable restores the clock captured for the running game. Your choice is saved.</small>"
         "%s</div></div><p><small>GPU boost is independent of NEO, 8GB Mode and the CPU boost. Quitting restores the captured GPU clock.<br>"
         VERSION "</small></p></main>"
         "<script>(function(){const r=document.getElementById('gpu-target'),o=document.getElementById('gpu-value');"
@@ -1070,13 +1214,13 @@ static void serve_cpu_page(int fd, const char *msg) {
     const char *dis = cpu_backend_supported() ? "" : " disabled";
     sbuf hb = {0};
     page_header(&hb, "cpu");
-    static char body[16384];
+    static char body[24576];
     snprintf(body, sizeof body,
         "%s<main>"
         "%s%s%s<div class=grid>"
         "<div class=card><b>Current CPU clock</b><div class=metric id=cpu-current>%s</div>"
         "<small>Slowest core, live SMU reading. Updates every two seconds.</small></div>"
-        "<div class=card><b>Clock boost</b> <span class='state %s' id=cpu-state>%s</span>"
+        "<div class=card><b>CPU Boost</b> <span class='state %s' id=cpu-state>%s</span>"
         "<p id=cpu-detail>%s</p><small>Previous clock: <span id=cpu-previous>%s</span></small></div>"
         "<div class='card wide'><form method=post><input type=hidden name=mhz value=%u>"
         "<div><button formaction=/cpu/enable%s>Apply boost</button>"
@@ -1084,8 +1228,7 @@ static void serve_cpu_page(int fd, const char *msg) {
         "<p class=notice>Boost holds every core at the fastest CPU state (P-state 0) while a PS4 game runs, "
         "and puts any core the system lowers back. Power and thermal controls remain active.</p>"
         "<small>Applies to PS4 games in base or NEO mode. A saved setting is applied on the next PS4 launch. "
-        "Disable restores the clock captured for the running game. Use Save Settings to keep your choice.</small>"
-        "<form method=post><input type=hidden name=view value=cpu><button formaction=/settings/save>Save Settings</button></form>"
+        "Disable restores the clock captured for the running game. Your choice is saved.</small>"
         "%s</div></div><p><small>CPU boost is independent of NEO, 8GB Mode and the GPU boost. Quitting restores the captured CPU clock.<br>"
         VERSION "</small></p></main>"
         "<script>(function(){"
@@ -1499,14 +1642,106 @@ static void serve_logs_save(int fd) {
     notify(msg); serve_page(fd, msg);
 }
 
+/* Update Patches and the update at startup: the download runs in its own thread, because without internet it can take
+   many seconds to fail and the main loop has to answer the panel and the launch questions. Only the main loop changes
+   the patch files, one repository file per pass (patches_tick), so it never competes with the panel for them. */
+static struct { int busy, merging, done; struct timespec start; ps_job job; } patch_run;
+/* Patch updates bar: list and icons, in a thread of its own once the patches are downloaded. The panel waits for it
+   PS_RECENT_SECONDS at most; a later result is still saved. */
+static struct { int running, waiting, done, changed; struct timespec start; ps_recent_job job; } recent_run;
+static int patches_drop_8gib(const char *only_tid);
+static int patches_busy(void) { return patch_run.busy || recent_run.waiting; }
+
+static int thread_start(void *(*run)(void *)) {
+    pthread_t th; pthread_attr_t attr;
+    pthread_attr_init(&attr);
+    pthread_attr_setstacksize(&attr, 512 * 1024);      /* HTTPS runs on this stack */
+    int rc = pthread_create(&th, &attr, run, NULL);
+    pthread_attr_destroy(&attr);
+    if (!rc) pthread_detach(th);
+    return rc;
+}
+
+static void *recent_thread(void *arg) {
+    (void)arg;
+    ps_recent_fetch(&recent_run.job, PS_RECENT_SECONDS);
+    __atomic_store_n(&recent_run.done, 1, __ATOMIC_RELEASE);
+    return NULL;
+}
+
+static void recent_start(void) {
+    if (recent_run.running) return;                    /* still busy with the previous one */
+    clock_gettime(CLOCK_MONOTONIC, &recent_run.start);
+    recent_run.done = 0;
+    int rc = thread_start(recent_thread);
+    if (rc) { log_line("patches: Patch updates thread failed (%d)", rc); return; }
+    recent_run.running = recent_run.waiting = 1;
+}
+
+static void recent_tick(void) {
+    if (!recent_run.running) return;
+    if (__atomic_load_n(&recent_run.done, __ATOMIC_ACQUIRE)) {
+        recent_run.changed = ps_recent_save(&recent_run.job);
+        recent_run.running = recent_run.waiting = 0;
+        return;
+    }
+    struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t);
+    if (recent_run.waiting && t.tv_sec - recent_run.start.tv_sec >= PS_RECENT_SECONDS) {
+        recent_run.waiting = 0;
+        log_line("patches: Patch updates did not answer in %d s, the saved list stays", PS_RECENT_SECONDS);
+    }
+}
+
+static void *patches_thread(void *arg) {
+    (void)arg;
+    ps_fetch(&patch_run.job);
+    __atomic_store_n(&patch_run.done, 1, __ATOMIC_RELEASE);
+    return NULL;
+}
+
 static void patches_update(void) {
-    ps_result r;
-    struct timespec a, z; clock_gettime(CLOCK_MONOTONIC, &a);
-    patch_sync(&r);
-    clock_gettime(CLOCK_MONOTONIC, &z);
-    log_line("patches: sync took %ld ms", (long)((z.tv_sec - a.tv_sec) * 1000 + (z.tv_nsec - a.tv_nsec) / 1000000));
-    snprintf(patches_message, sizeof(patches_message), "%s", r.message);
-    notify(r.message);
+    if (patch_run.busy) { log_line("patches: an update is already running"); return; }
+    clock_gettime(CLOCK_MONOTONIC, &patch_run.start);
+    patch_run.busy = 1; patch_run.merging = 0; patch_run.done = 0; recent_run.changed = 0;
+    snprintf(patches_message, sizeof(patches_message), "Game patches: checking for updates");
+    int rc = thread_start(patches_thread);
+    if (rc) {
+        patch_run.busy = 0;
+        snprintf(patches_message, sizeof(patches_message), "Game patches: update could not be started");
+        log_line("patches: download thread failed (%d)", rc);
+        notify(patches_message);
+    }
+}
+
+static void patches_tick(void) {
+    recent_tick();
+    if (!patch_run.busy) return;
+    if (!patch_run.merging) {
+        if (!__atomic_load_n(&patch_run.done, __ATOMIC_ACQUIRE)) return;
+        patch_run.merging = 1;
+        if (!patch_run.job.failed) recent_start();     /* nothing to wait for without internet */
+    }
+    if (ps_merge_step(&patch_run.job)) return;
+    patch_run.busy = 0;
+    struct timespec z; clock_gettime(CLOCK_MONOTONIC, &z);
+    log_line("patches: sync took %ld ms", (long)((z.tv_sec - patch_run.start.tv_sec) * 1000 + (z.tv_nsec - patch_run.start.tv_nsec) / 1000000));
+    snprintf(patches_message, sizeof(patches_message), "%s", patch_run.job.r.message);
+    notify(patches_message);
+    patches_drop_8gib(NULL);
+}
+
+/* Before the manager stops: a merge that already changed files is completed, so renamed patches keep their settings.
+   A download still running is dropped; it has not changed anything. */
+static void patches_finish(void) {
+    while (patch_run.busy && patch_run.merging) patches_tick();
+}
+
+/* First line: busy, changed (patch files or the Patch updates bar) or same. Then the message shown in the panel. */
+static void serve_patches_status(int fd) {
+    char body[320];
+    const ps_result *r = &patch_run.job.r;
+    snprintf(body, sizeof body, "%s\n%s", patches_busy() ? "busy" : r->files_updated || r->files_created || recent_run.changed ? "changed" : "same", patches_message);
+    reply(fd, "200 OK", "text/plain; charset=utf-8", body);
 }
 
 static void gpu_tick(void) {
@@ -1752,6 +1987,10 @@ static void serve_icon(int fd, const char *tid) {
         snprintf(path, sizeof path, "/user/appmeta/external/%s/icon0.png", tid);
         png = ps_read(path, 4 << 20, &n);
     }
+    if (!png) {   /* not installed: icon of the Patch updates list */
+        ps_icon_path(path, sizeof path, tid);
+        if ((png = ps_read(path, RECENT_ICON_MAX, &n))) { reply_bytes(fd, "200 OK", "image/jpeg", "max-age=86400", png, n); free(png); return; }
+    }
     if (!png) { reply(fd, "404 Not Found", "text/plain", "not found\n"); return; }
     reply_bytes(fd, "200 OK", "image/png", "max-age=86400", png, n);
     free(png);
@@ -1941,6 +2180,7 @@ int main(void) {
         memory_data_tick();
         launch_poll();
         play_tick();
+        patches_tick();
         binary_tick();
         mp_tick();
         time_t now=time(NULL);
@@ -2094,6 +2334,7 @@ int main(void) {
                 int rc = gpu_request(enable, target, gpu_game_pid());
                 if (rc == -1 && enable) snprintf(gpu.message, sizeof gpu.message, "GPU clock request unavailable or failed; check firmware and SMU access");
                 log_line("panel: GPU enable=%d target=%u rc=%d", enable, target, rc);
+                if (!enable || gpu.enabled) boost_save();
                 notify(gpu.message); log_state(); serve_gpu_page(fd, gpu.message);
             }
         } else if (post && (!strcmp(path, "/cpu/enable") || !strcmp(path, "/cpu/disable"))) {
@@ -2108,21 +2349,29 @@ int main(void) {
                 int rc = cpu_request(enable, target, gpu_game_pid());
                 if (rc == -1 && enable) snprintf(cpu.message, sizeof cpu.message, "CPU clock request unavailable or failed; check firmware and SMU access");
                 log_line("panel: CPU enable=%d target=%u rc=%d", enable, target, rc);
+                if (!enable || cpu.enabled) boost_save();
                 notify(cpu.message); log_state(); serve_cpu_page(fd, cpu.message);
             }
         } else if (post && !strcmp(path, "/patches/update")) {
             log_line("panel: game patches update requested");
             patches_update();
             serve_page(fd, patches_message);
-        } else if (post && !strcmp(path, "/settings/save")) {
-            int is_cpu = !strcmp(form_body, "view=cpu");
-            int ok = !settings_save();
-            const char *smsg = ok ? "Settings saved" : "Failed to save settings";
-            log_line("panel: save settings force_neo=%d force_8gib=%d gpu_clock_enabled=%d gpu_clock_mhz=%u cpu_clock_enabled=%d cpu_clock_mhz=%u",
-                     force_neo, force_8gib, gpu.enabled, gpu.target, cpu.enabled, cpu.target);
-            notify(smsg);
-            if (is_cpu && cpu_available()) serve_cpu_page(fd, smsg);
-            else if (!strcmp(form_body, "view=gpu") && gpu_available()) serve_gpu_page(fd, smsg); else serve_page(fd, smsg);
+        } else if (!strcmp(method, "GET") && !strncmp(path, "/patches/status", 15)) {
+            serve_patches_status(fd);
+        } else if (post && !strcmp(path, "/boost/set")) {
+            /* Status buttons: the saved GPU target stays as it is */
+            char which[8], on[4];
+            int bad = form_value(form_body, "which", which, sizeof which) || form_value(form_body, "on", on, sizeof on) ||
+                      (strcmp(on, "0") && strcmp(on, "1")) || (strcmp(which, "gpu") && strcmp(which, "cpu"));
+            if (bad) reply(fd, "400 Bad Request", "text/plain", "Invalid boost request\n");
+            else {
+                int enable = on[0] == '1', is_gpu = which[0] == 'g', pid = gpu_game_pid();
+                int rc = is_gpu ? gpu_request(enable, gpu.target, pid) : cpu_request(enable, cpu.target, pid);
+                const char *bmsg = rc == -1 && enable ? "Boost request unavailable or failed; check firmware and SMU access" : is_gpu ? gpu.message : cpu.message;
+                log_line("panel: %s Boost enable=%d rc=%d", is_gpu ? "GPU" : "CPU", enable, rc);
+                if (!enable || (is_gpu ? gpu.enabled : cpu.enabled)) boost_save();
+                notify(bmsg); log_state(); serve_page(fd, bmsg);
+            }
         } else if (post && !strcmp(path, "/quit")) {
             if (memory_shutdown()) {
                 /* 8GB Mode still owns DATA for the running game: finish Quit once the game closes and DATA is restored */
@@ -2195,6 +2444,8 @@ int main(void) {
         } else if (!strcmp(method, "GET") && !strcmp(path, "/gpu/status")) {
             if (gpu_available()) serve_gpu_status(fd);
             else reply(fd, "404 Not Found", "text/plain", "not found\n");
+        } else if (!strcmp(method, "GET") && !strncmp(path, "/boost/status", 13)) {
+            serve_boost_status(fd);
         } else if (!strcmp(method, "GET") && !strcmp(path, "/cpu")) {
             if (cpu_available()) serve_cpu_page(fd, NULL);
             else serve_page(fd, "CPU clock control is not available on this console");
@@ -2218,6 +2469,7 @@ int main(void) {
         }
         close(fd);
     }
+    patches_finish();
     close(srv);
     return 0;
 }

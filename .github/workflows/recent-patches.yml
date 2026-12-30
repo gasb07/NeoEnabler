@@ -1,0 +1,37 @@
+name: Update the Patch updates list
+
+on:
+  push:
+    branches: [main]
+    paths: ['xml/**', 'tools/gen_recent.py']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: recent-patches
+
+jobs:
+  update:
+    if: github.repository == 'gasb07/NeoEnabler'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Write recent-patches.txt and the icons from the history of xml/
+        run: python3 tools/gen_recent.py
+
+      - name: Commit if changed
+        run: |
+          git add recent-patches.txt recent-icons
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions"
+            git config user.email "github-actions@users.noreply.github.com"
+            git commit -m "Update the Patch updates list"
+            git pull --rebase
+            git push
+          fi

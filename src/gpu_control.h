@@ -10,13 +10,14 @@
 #define GPU_MIN_MHZ 1800U
 #define GPU_MAX_MHZ 2350U      /* PS5 Pro ceiling (absolute upper bound for any console) */
 #define GPU_BASE_MAX_MHZ 2200U /* regular PS5 ceiling */
-#define GPU_DEFAULT_MHZ 2200U 
 #define GPU_MAX_RECOVERIES 10U /* automatic re-applies allowed before giving up */
 #define GPU_STABLE_POLLS 10U   /* polls above 1800 MHz before the recovery budget is refunded */
 /* Highest target for this console. Safe default is the regular PS5 limit; the manager calls
  * gpu_set_model(1) at startup only when it has positively identified a PS5 Pro. */
 static unsigned gpu_model_max=GPU_BASE_MAX_MHZ;
 static void gpu_set_model(int pro){gpu_model_max=pro?GPU_MAX_MHZ:GPU_BASE_MAX_MHZ;}
+/* Target used until the user picks another one: the limit of the console, 2350 MHz on a PS5 Pro and 2200 MHz on a regular PS5. */
+static unsigned gpu_default_mhz(void){return gpu_model_max;}
 static int gpu_target_valid(unsigned mhz){return mhz>=GPU_MIN_MHZ&&mhz<=gpu_model_max&&mhz%50==0;}
 #ifndef NEO_GPU_TEST
 #include <fcntl.h>
@@ -46,10 +47,10 @@ typedef struct{
  unsigned target,baseline,actual,actions,reset_samples,recoveries,stable_samples;
  char message[192];
 } gpu_control;
-static gpu_control gpu={.target=GPU_DEFAULT_MHZ,.message="GPU boost disabled"};
+static gpu_control gpu={.target=GPU_BASE_MAX_MHZ,.message="GPU boost disabled"};
 static void gpu_configure(int enable,unsigned mhz){
  gpu.enabled=!!enable&&gpu_backend_supported()&&gpu_target_valid(mhz);
- gpu.target=gpu_target_valid(mhz)?mhz:GPU_DEFAULT_MHZ;
+ gpu.target=gpu_target_valid(mhz)?mhz:gpu_default_mhz();
 }
 static int gpu_refresh(void){
  unsigned actual=0;gpu.reading_valid=!gpu_backend_read(&actual);

@@ -62,7 +62,7 @@ static const gp_patch *pick(gp_patch *p, int n, int needs_8gib) {
 }
 
 int main(int argc, char **argv) {
-    (void)game_needs; (void)patch_sync;   /* helpers of the includes that this test does not use */
+    (void)game_needs; (void)ps_fetch; (void)ps_merge_step; (void)ps_recent_fetch; (void)ps_recent_save;   /* helpers of the includes that this test does not use */
     assert(argc == 2);
     assert(!system("rm -rf " ROOT " && mkdir -p " PS_DIR));
     install_game("CUSA00900", "Bloodborne", "01.09", argv[1], "Bloodborne_CUSA00900.xml");
