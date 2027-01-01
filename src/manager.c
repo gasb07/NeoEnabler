@@ -2020,7 +2020,7 @@ static void launch_poll(void) {
     int mem_ok = memory_available();
     int want8 = mem_ok && (force_8gib || (pending.needs & NEEDS_8GIB));
     /* the budget only applies to Pro mode processes */
-    if (pro && mem_ok) {
+    if ((pro || want8) && mem_ok) {   /* want8 without pro: a game with native PS4 Pro support */
         int rc = memory_request(want8);
         ok = rc == 0;
         if (!ok && time(NULL) - pending.since < LAUNCH_WAIT_S - 1) return;   /* e.g. the previous game still closing */
@@ -2037,7 +2037,7 @@ static void launch_poll(void) {
     shim_answer(&live, pending.seq, (unsigned char)pro, pending.attr_off);
     pending.active = 0;
     log_line("launch: %s starts in %s mode%s", pending.tid, pro ? "Pro" : "base",
-             pro && mem_ok && ok ? (want8 ? " with 8GB Mode" : " with the original memory") : "");
+             (pro || want8) && mem_ok && ok ? (want8 ? " with 8GB Mode" : " with the original memory") : "");
 }
 
 /* 8 GiB switched on for a launch goes back to the original budget when no game runs any more. */

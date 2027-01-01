@@ -219,6 +219,17 @@ int main(int argc, char **argv) {
            gp_setting(s, sl, f[3].hash) == 1); free(s);
     assert((game_needs("CUSA99995") & NEEDS_120HZ) && !(game_needs("CUSA99995") & NEEDS_PRO));
     free(f);
+    /* Standalone NeoRequires="8gib": listed by games_scan, requests NEEDS_8GIB without NEEDS_PRO, and dropped when 8 GiB is off. */
+    const char *m8 = "<Patch>\n<Metadata Title=\"M\" Name=\"Extra Memory Pool\" AppVer=\"01.00\" AppElf=\"eboot.bin\" NeoRequires=\"8gib\"><PatchList/></Metadata>\n</Patch>\n";
+    put(PS_DIR "/m8.xml", m8, strlen(m8));
+    install_game("CUSA99994", "M", "01.00", PS_DIR, "m8.xml");
+    gs = games_scan(&ng); v = NULL;
+    for (int i = 0; i < ng; i++) if (!strcmp(gs[i].tid, "CUSA99994")) v = &gs[i];
+    assert(v && v->count == 1 && v->patches[0].needs_8gib && !v->patches[0].needs_pro);
+    assert(!game_set_patch("CUSA99994", v->patches[0].hash, 1, 1, msg, sizeof msg));
+    assert(game_needs("CUSA99994") == NEEDS_8GIB);
+    assert(games_drop_8gib("CUSA99994", "test") == 1 && game_needs("CUSA99994") == 0);
+    games_free(gs, ng);
     puts("PASS 8 GiB patches turned off while 8 GiB is unavailable, other patches kept, one resolution per executable");
     return 0;
 }

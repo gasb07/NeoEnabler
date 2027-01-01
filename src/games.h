@@ -151,7 +151,7 @@ static game_t *games_scan(int *count) {
             if (stat(path, &st) || game_info(x.tid, x.name, sizeof x.name, x.version, sizeof x.version)) continue;
             x.patches = game_patches(x.tid, x.version, &x.count);
             int pro = 0;
-            for (int i = 0; i < x.count; i++) pro |= x.patches[i].needs_pro || x.patches[i].needs_120hz;
+            for (int i = 0; i < x.count; i++) pro |= x.patches[i].needs_pro || x.patches[i].needs_8gib || x.patches[i].needs_120hz;
             if (!pro) { free(x.patches); continue; }
             snprintf(path, sizeof path, PATCH_DIR "/%s", x.tid);
             x.update = !stat(path, &st) && S_ISDIR(st.st_mode);
@@ -186,7 +186,7 @@ static int game_needs(const char *tid) {
     char *s = settings_read(&sl);
     for (int i = 0; i < n; i++) {
         if (gp_setting(s, sl, p[i].hash) != 1) continue;
-        needs |= (p[i].needs_pro ? NEEDS_PRO : 0) | (p[i].needs_8gib ? NEEDS_8GIB | NEEDS_PRO : 0) | (p[i].needs_120hz ? NEEDS_120HZ : 0);
+        needs |= (p[i].needs_pro ? NEEDS_PRO : 0) | (p[i].needs_8gib ? NEEDS_8GIB : 0) | (p[i].needs_120hz ? NEEDS_120HZ : 0);
     }
     free(p); free(s);
     return needs;
