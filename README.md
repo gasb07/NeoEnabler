@@ -21,7 +21,7 @@ Most patches do not require 8 GiB
 
 Each firmware needs offsets for 8 GiB to work and community support is required for that. Currently missing all 14.xx firmwares except 14.42.
 
-14.42 requires an [ASLR disabled kstuff](https://github.com/Pharaoh2k/kstuff-ng-p2k/releases/tag/v1.06-p2k.2) for many of the patches to work properly.
+14.42 requires an [ASLR disabled kstuff](https://github.com/Pharaoh2k/kstuff-ng-p2k/releases) for many of the patches to work properly.
 
 ## What you need
 
