@@ -72,7 +72,7 @@ static void reset(uint32_t fw){
 }
 static void field(unsigned off,uint32_t value){assert(!bm_field(off,value));}
 int main(void){
- assert(sizeof bm_profiles/sizeof bm_profiles[0]==64);
+ assert(sizeof bm_profiles/sizeof bm_profiles[0]==65);
  for(unsigned i=0;i<sizeof bm_profiles/sizeof bm_profiles[0];i++){
   uint32_t fw=bm_profiles[i].fw;const bm_profile*p=&bm_profiles[i];
   reset(fw);assert(!bm_install(fw,123456));assert(bm.attached&&!bm.fatal&&state==2&&stop_count==1&&continue_count==1);assert(!memcmp(at(call_address,5),bm.redirect,5));
@@ -222,6 +222,6 @@ int main(void){
   reset(fw);assert(!bm_install(fw,1));continue_fail_at=continue_count+2;
   assert(bm_remove()==-101&&bm.fatal&&bm.stopped&&!bm.attached); /* same while clearing the slot */
  }
- assert(bm_find(0x14000000)==NULL);
+ assert(bm_find(0x14000000)&&bm_find(0x14200000)==NULL);
  puts("PASS: production mount hook profiles, guards, stopped writes, rollback, retained slots, orphan recovery and reuse, slot reuse after Quit, detach races and resume failures");return 0;
 }
