@@ -9,7 +9,7 @@
    file had when it was last merged without errors, and the title IDs it feeds. A file is not downloaded or merged
    again only when its listed SHA equals the cached one AND every title ID file it feeds still exists in PS_DIR; a
    deleted file is downloaded again and recreated. Cache lines without title IDs (older cache files) are never trusted.
-   Delete the cache file to force a full sync. */
+   Delete the cache file to force a full sync; the panel's Sync Patches button does this (ps_full_sync). */
 #pragma once
 #include <stdio.h>
 #include <stdlib.h>
@@ -18,6 +18,7 @@
 #include <time.h>
 #include <dirent.h>
 #include <errno.h>
+#include <pthread.h>
 #include <sys/stat.h>
 #include <unistd.h>
 #include "xml_merge.h"
@@ -43,6 +44,13 @@
 #define PS_CACHE_DIR "/data/neo-enabler"
 #endif
 #define PS_CACHE_NAME "patch-sync-cache.txt"
+#ifndef PS_WORKERS           /* patch files downloaded at the same time */
+#ifdef PS_NO_HTTP
+#define PS_WORKERS 1         /* the tests' ps_get is not thread safe */
+#else
+#define PS_WORKERS 4
+#endif
+#endif
 #define PS_CACHE_MAX (1u << 20)
 #define PS_CACHE_IDS 16   /* most title IDs stored per cache line; a repository file listing more is never cached */
 
@@ -395,6 +403,18 @@ static void ps_cache_load(void) {
     log_line("patches: cache %s has %d entries", path, ps_cache_count);
 }
 
+/* Set before ps_fetch to delete the cache file first, so every repository file is downloaded and merged again and
+   the cache is written from scratch. */
+static int ps_full_sync;
+
+static void ps_cache_delete(void) {
+    char path[192];
+    ps_cache_count = 0; ps_cache_dirty = 0;
+    snprintf(path, sizeof path, "%s/%s", PS_CACHE_DIR, PS_CACHE_NAME);
+    if (remove(path) && errno != ENOENT) log_line("patches: cannot delete %s (errno %d), ignoring it", path, errno);
+    else log_line("patches: full sync, cache deleted");
+}
+
 /* Writes the cache with the files that are still listed on GitHub (others are dropped), only when it changed. */
 static void ps_cache_save(void) {
     int keep = 0;
@@ -474,14 +494,21 @@ int sceHttpReadData(int, void *, size_t);
    server certificate, as the ELF loader does for https payload URLs. */
 static int ps_ssl_cb(void) { return 0; }
 
-/* GET over HTTPS; returns a malloc'd NUL-terminated body, NULL on failure (reason in log). */
-static char *ps_get(const char *url, size_t *len) {
+static void ps_disconnect(int *conn) {
+    if (*conn >= 0) sceHttpDeleteConnection(*conn);
+    *conn = -1;
+}
+
+/* GET over HTTPS; returns a malloc'd NUL-terminated body, NULL on failure (reason in log).
+   *conn is -1 or a connection kept from an earlier GET to the same host: reusing it saves a TCP and TLS handshake per
+   file. The caller owns it (one per thread) and ends with ps_disconnect(). */
+static char *ps_get_on(int *conn, const char *url, size_t *len) {
     static int tmpl = -1;
     if (tmpl < 0) {
         int pool, ssl, ctx;
         sceNetInit();
-        if ((pool = sceNetPoolCreate("neo-patches", 64 * 1024, 0)) < 0 || (ssl = sceSslInit(256 * 1024)) < 0 ||
-            (ctx = sceHttpInit(pool, ssl, 256 * 1024)) < 0 || (tmpl = sceHttpCreateTemplate(ctx, VERSION, 2, 1)) < 0 ||
+        if ((pool = sceNetPoolCreate("neo-patches", 256 * 1024, 0)) < 0 || (ssl = sceSslInit(1024 * 1024)) < 0 ||
+            (ctx = sceHttpInit(pool, ssl, 1024 * 1024)) < 0 || (tmpl = sceHttpCreateTemplate(ctx, VERSION, 2, 1)) < 0 ||
             sceHttpSetResponseHeaderMaxSize(tmpl, 0x4000) < 0 || sceHttpsSetSslCallback(tmpl, ps_ssl_cb, NULL)) {
             log_line("patches: HTTP init failed"); tmpl = -1; return NULL;
         }
@@ -491,13 +518,19 @@ static char *ps_get(const char *url, size_t *len) {
         sceHttpSetConnectTimeOut(tmpl, 5 * 1000 * 1000);
         sceHttpSetRecvTimeOut(tmpl, 5 * 1000 * 1000);
     }
-    int conn = sceHttpCreateConnectionWithURL(tmpl, url, 1), req = -1, status = 0, rc = -1;
-    if (conn >= 0) req = sceHttpCreateRequestWithURL(conn, 0, url, 0);
-    if (req >= 0) rc = sceHttpSendRequest(req, NULL, 0);
-    if (rc || sceHttpGetStatusCode(req, &status) || status != 200) {
-        log_line("patches: GET %s failed (conn %x, req %x, rc %x, HTTP %d)", url, conn, req, rc, status);
+    int req, status, rc, reused;
+    for (;;) {
+        req = -1; status = 0; rc = -1;
+        reused = *conn >= 0;
+        if (!reused) *conn = sceHttpCreateConnectionWithURL(tmpl, url, 1);
+        if (*conn >= 0) req = sceHttpCreateRequestWithURL(*conn, 0, url, 0);
+        if (req >= 0) rc = sceHttpSendRequest(req, NULL, 0);
+        if (!rc && !sceHttpGetStatusCode(req, &status) && status == 200) break;
         if (req >= 0) sceHttpDeleteRequest(req);
-        if (conn >= 0) sceHttpDeleteConnection(conn);
+        int failed = *conn;
+        ps_disconnect(conn);
+        if (reused && !status) continue;   /* the server closed the kept connection: once more on a new one */
+        log_line("patches: GET %s failed (conn %x, req %x, rc %x, HTTP %d)", url, failed, req, rc, status);
         return NULL;
     }
     size_t cap = 64 * 1024, n = 0; char *buf = malloc(cap + 1);
@@ -515,18 +548,28 @@ static char *ps_get(const char *url, size_t *len) {
         n += (size_t)got;
     }
     sceHttpDeleteRequest(req);
-    sceHttpDeleteConnection(conn);
-    if (!buf) { log_line("patches: reading %s failed", url); return NULL; }
+    if (!buf) { ps_disconnect(conn); log_line("patches: reading %s failed", url); return NULL; }
     log_line("patches: GET %s: %zu bytes", url, n);
     buf[n] = 0; *len = n;
     return buf;
 }
+
+/* One GET on its own connection. */
+static char *ps_get(const char *url, size_t *len) {
+    int conn = -1;
+    char *body = ps_get_on(&conn, url, len);
+    ps_disconnect(&conn);
+    return body;
+}
+#else
+#define ps_get_on(conn, url, len) ((void)(conn), ps_get(url, len))
+#define ps_disconnect(conn) ((void)(conn))
 #endif
 
 /* ---- One sync, in two parts: ps_fetch does all the network work and changes no file, so it can run in its own
    thread; ps_merge_step then changes the patch system files, one repository file per call, so the caller can answer
    other requests in between. The cache belongs to ps_fetch until it returns and to ps_merge_step after that. ---- */
-typedef struct { char name[256]; char sha[41]; char *xml; size_t len; } ps_item;   /* sha "" = not cacheable */
+typedef struct { char name[256]; char url[256]; char sha[41]; char *xml; size_t len; } ps_item;   /* sha "" = not cacheable */
 typedef struct {
     ps_item *items; int count, cap, next;
     int listed, ignored, failed, scanned, files;
@@ -551,6 +594,43 @@ static void ps_job_free(ps_job *j) {
     j->items = NULL; j->count = j->cap = j->next = 0;
 }
 
+typedef struct { ps_item *items; int count, next; } ps_queue;
+
+/* Takes the next file until none is left, on a connection of its own. */
+static void *ps_worker(void *arg) {
+    ps_queue *q = arg;
+    int conn = -1, i;
+    while ((i = __atomic_fetch_add(&q->next, 1, __ATOMIC_RELAXED)) < q->count)
+        q->items[i].xml = ps_get_on(&conn, q->items[i].url, &q->items[i].len);
+    ps_disconnect(&conn);
+    return NULL;
+}
+
+/* Downloads the queued files, PS_WORKERS at a time (this thread is one of them, so a thread that cannot start only
+   makes it slower). Failed files get one more try, one at a time, until one fails again. The order is kept. */
+static void ps_download(ps_job *j) {
+    ps_queue q = {j->items, j->count, 0};
+    pthread_t th[PS_WORKERS];
+    pthread_attr_t attr;
+    int n = 0, keep = 0, retry = 1, conn = -1;
+    pthread_attr_init(&attr);
+    pthread_attr_setstacksize(&attr, 512 * 1024);      /* HTTPS runs on this stack */
+    /* With PS_WORKERS 1 (host tests) the loop never runs, so th[n] is never indexed with -1. */
+    /* cppcheck-suppress negativeIndex */
+    while (n < PS_WORKERS - 1 && n < j->count - 1 && !pthread_create(&th[n], &attr, ps_worker, &q)) n++;
+    pthread_attr_destroy(&attr);
+    ps_worker(&q);
+    for (int i = 0; i < n; i++) pthread_join(th[i], NULL);
+    for (int i = 0; i < j->count; i++) {
+        ps_item *it = &j->items[i];
+        if (!it->xml && retry) retry = (it->xml = ps_get_on(&conn, it->url, &it->len)) != NULL;
+        if (!it->xml) { j->r.errors++; continue; }
+        j->items[keep++] = *it;
+    }
+    ps_disconnect(&conn);
+    j->count = keep;
+}
+
 /* Downloads the listing of the repository's xml/ folder and every file in it that the cache does not cover. */
 static void ps_fetch(ps_job *j) {
     memset(j, 0, sizeof *j);
@@ -558,7 +638,7 @@ static void ps_fetch(ps_job *j) {
     size_t list_len;
     char *list = ps_get(PS_LIST_URL, &list_len);
     if (!list) { j->failed = 1; return; }
-    ps_cache_load();
+    if (ps_full_sync) ps_cache_delete(); else ps_cache_load();   /* only once GitHub answered: offline keeps the cache */
     for (const char *p = list; (p = strchr(p, '{'));) {
         const char *obj = p, *oe = ps_json_obj_end(p);
         if (!oe) break;
@@ -587,14 +667,14 @@ static void ps_fetch(ps_job *j) {
             }
             log_line("patches: %s unchanged on GitHub but %s, downloading again", repo_name, why);
         }
-        size_t len; char *xml = ps_get(u, &len);
-        ps_item *it = xml ? ps_job_add(j) : NULL;
-        if (!it) { free(xml); j->r.errors++; continue; }
+        ps_item *it = ps_job_add(j);
+        if (!it) { j->r.errors++; continue; }
         snprintf(it->name, sizeof it->name, "%s", repo_name);
+        snprintf(it->url, sizeof it->url, "%s", u);
         if (cacheable) snprintf(it->sha, sizeof it->sha, "%.40s", sha);
-        it->xml = xml; it->len = len;
     }
     free(list);
+    ps_download(j);
 }
 
 /* Merges the next downloaded file into the patch system files. Returns 1 while there is more to do; at 0 the job is
@@ -657,7 +737,9 @@ static void ps_recent_fetch(ps_recent_job *j, int seconds) {
     struct timespec t0, t;
     memset(j, 0, sizeof *j);
     clock_gettime(CLOCK_MONOTONIC, &t0);
-    if (seconds <= 0 || !(j->list = ps_get(PS_RECENT_URL, &j->len))) return;
+    if (seconds <= 0) return;
+    int conn = -1;
+    if (!(j->list = ps_get_on(&conn, PS_RECENT_URL, &j->len))) return;
     recent_game games[RECENT_MAX];
     int n = recent_parse(j->list, games, RECENT_MAX);
     for (int i = 0; i < n; i++) {
@@ -665,11 +747,12 @@ static void ps_recent_fetch(ps_recent_job *j, int seconds) {
         ps_icon_path(path, sizeof path, games[i].ids);
         if (!access(path, F_OK)) continue;
         clock_gettime(CLOCK_MONOTONIC, &t);
-        if (t.tv_sec - t0.tv_sec >= seconds) { log_line("patches: icons not finished in %d s, the rest at the next update", seconds); return; }
+        if (t.tv_sec - t0.tv_sec >= seconds) { log_line("patches: icons not finished in %d s, the rest at the next update", seconds); break; }
         snprintf(j->icons[i].tid, sizeof j->icons[i].tid, "%.9s", games[i].ids);
         snprintf(url, sizeof url, PS_ICON_URL, games[i].ids);
-        j->icons[i].jpg = ps_get(url, &j->icons[i].len);
+        j->icons[i].jpg = ps_get_on(&conn, url, &j->icons[i].len);
     }
+    ps_disconnect(&conn);
 }
 
 /* Saves a valid list that differs from the saved one, and the icons. Returns 1 when something was saved. */
