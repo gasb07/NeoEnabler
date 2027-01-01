@@ -646,7 +646,7 @@ static const char page_head[] =
     ".brand{display:flex;align-items:center;gap:12px}.mark{display:grid;place-items:center;width:38px;height:38px;border-radius:11px;"
     "background:linear-gradient(145deg,#147ee8,#74baff);font-weight:800}"
     "h1{font-size:19px;margin:0}h1 small{color:var(--muted);font-weight:400;font-size:13px;margin-left:8px}"
-    "nav{display:flex;gap:8px}nav a{color:var(--muted);text-decoration:none;padding:8px 14px;border-radius:10px;border:1px solid var(--line)}"
+    "nav{display:flex;flex-wrap:wrap;gap:8px}nav a{color:var(--muted);text-decoration:none;padding:8px 14px;border-radius:10px;border:1px solid var(--line)}"
     "nav a[aria-current=page]{color:var(--text);background:var(--surface-2);border-color:var(--blue)}"
     "main{width:min(1400px,100%);margin:0 auto;padding:20px 16px}"
     ".layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:18px;align-items:start}"
@@ -705,6 +705,9 @@ static const char page_head[] =
     "background:#0c111a;color:var(--text);font:inherit}.search:focus{outline:2px solid var(--blue);outline-offset:1px}"
     ".game[hidden]{display:none}"
     "ul{margin:6px 0 0;padding-left:18px}small{color:var(--muted)}"
+    ".list-card{overflow-x:auto}.list-card h2{font-size:17px;margin:0 0 10px}.list-card table{width:100%;border-collapse:collapse}"
+    ".list-card th,.list-card td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line)}"
+    ".list-card th{color:var(--muted);font-size:12px}.list-card a{color:var(--blue)}"
     ".logs a,.logs button{display:block}.logs a{text-decoration:none}.logs button{width:100%;margin-right:0}"
     "</style><script>/* the browser of older firmwares has no <dialog>: it gets the legacy panel */"
     "if(typeof document.createElement('dialog').showModal!=='function')location.replace('/legacy');</script>"
@@ -727,10 +730,11 @@ static void boost_tab(sbuf *b, const char *name, const char *path, int current, 
 static void page_header(sbuf *b, const char *active) {
     uint32_t fw_raw = fw_raw_version();
     sb_printf(b, "%s<header><div class=brand><div class=mark>N</div><h1>NeoEnabler <small>FW %x.%02x</small></h1></div>"
-              "<nav aria-label='Pages'><a href=/%s>Games</a>",
+              "<nav aria-label='Pages'><a href=/%s>Home</a>",
               page_head, (fw_raw >> 24) & 0xff, (fw_raw >> 16) & 0xff, !strcmp(active, "games") ? " aria-current=page" : "");
     if (gpu_available()) boost_tab(b, "GPU Boost", "/gpu", !strcmp(active, "gpu"), gpu.enabled, gpu.applied, gpu.blocked);
     if (cpu_available()) boost_tab(b, "CPU Boost", "/cpu", !strcmp(active, "cpu"), cpu.enabled, cpu.applied, cpu.blocked);
+    sb_printf(b, "<a href=/games-list%s>Games List</a>", !strcmp(active, "list") ? " aria-current=page" : "");
     sb_printf(b, "</nav><form method=post><button class=danger formaction=/quit>Quit</button></form></header>");
 }
 
@@ -844,7 +848,9 @@ static void page_status(sbuf *b, int legacy) {
                   "x.open('GET','/patches/status?'+new Date().getTime());x.onerror=again;"
                   "x.onload=function(){if(x.status!==200)return;var t=x.responseText,n=t.indexOf('\\n'),s=t.substring(0,n);"
                   "if(s==='changed'){window.location.replace('%s');return;}"
-                  "e.textContent=t.substring(n+1);if(s==='busy')again();};x.send();}again();})();</script>", legacy ? "/legacy" : "/");
+                  "e.textContent=t.substring(n+1);var m=document.getElementById('patches-msg');"
+                  "if(s==='busy'){if(m)m.textContent=e.textContent;again();}else if(m)m.parentNode.removeChild(m);};"
+                  "x.send();}again();})();</script>", legacy ? "/legacy" : "/");
 }
 
 /* Set for a request of the legacy panel (its paths, or legacy=1 in the form): pages answer with the legacy panel. */
@@ -925,15 +931,24 @@ static const char legacy_head[] =
     ".what b,.what small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.what b{font-size:14px}"
     ".more{position:absolute;top:0;width:38px;height:62px;margin:0;padding:0;font-size:22px}.more[disabled]{opacity:.3}#older{right:0}#newer{left:0}"
     "details summary{cursor:pointer;color:#95a2b8;font-size:13px}ul{margin:6px 0 0;padding-left:18px}small{color:#95a2b8}"
+    ".list-card{overflow-x:auto}.list-card table{width:100%;border-collapse:collapse}.list-card a{color:#55a7ff}"
+    ".list-card th,.list-card td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid #263145}"
     ".logs a,.logs button{display:block}.logs a{text-decoration:none}.logs button{width:100%;margin-right:0}"
     "</style></head><body>";
 
+/* The message above a page. The update message has an id: the status script keeps it current and removes it when done. */
+static void page_msg(sbuf *b, const char *msg) {
+    sb_printf(b, "<p class=msg%s>", msg == patches_message ? " id=patches-msg" : "");
+    sb_esc(b, msg);
+    sb_printf(b, "</p>");
+}
+
 static void legacy_header(sbuf *b, const char *msg) {
     uint32_t fw_raw = fw_raw_version();
-    sb_printf(b, "%s<header><h1>NeoEnabler <small>FW %x.%02x</small></h1><a href=/legacy><button type=button>Games</button></a>"
+    sb_printf(b, "%s<header><h1>NeoEnabler <small>FW %x.%02x</small></h1><a href=/legacy><button type=button>Home</button></a><a href=/legacy/list><button type=button>Games List</button></a>"
               "<form method=post action=/quit style='display:inline'><button class=danger>Quit</button></form></header><main>",
               legacy_head, (fw_raw >> 24) & 0xff, (fw_raw >> 16) & 0xff);
-    if (msg && msg[0]) { sb_printf(b, "<p class=msg>"); sb_esc(b, msg); sb_printf(b, "</p>"); }
+    if (msg && msg[0]) page_msg(b, msg);
 }
 
 /* "Patch updates" bar: the games of the saved list (patch_sync.h), five in view; the arrows scroll it sideways. An installed game
@@ -1059,7 +1074,7 @@ static void serve_page(int fd, const char *msg) {
     sbuf b = {0};
     page_header(&b, "games");
     sb_printf(&b, "<main>");
-    if (msg) { sb_printf(&b, "<p class=msg>"); sb_esc(&b, msg); sb_printf(&b, "</p>"); }
+    if (msg) page_msg(&b, msg);
     int n; game_t *g = games_scan(&n);
     page_recent(&b, g, n, 0);
     sb_printf(&b, "<div class=layout><section aria-label='Games'>");
@@ -1125,6 +1140,81 @@ static void serve_page(int fd, const char *msg) {
     sb_printf(&b, "</section>");
     page_status(&b, 0);
     sb_printf(&b, "</div></main></body></html>");
+    if (b.p) reply_bytes(fd, "200 OK", "text/html; charset=utf-8", "no-store", b.p, b.n);
+    else reply(fd, "500 Internal Server Error", "text/plain", "out of memory\n");
+    free(b.p);
+}
+
+/* Games List tab: the "### Game patches" table of the repository README, saved at every patch update. */
+#define GAMES_LIST_NAME "games-list.md"
+#define GAMES_LIST_PATH PS_CACHE_DIR "/" GAMES_LIST_NAME
+#define GAMES_LIST_HEADING "\n### Game patches"
+
+/* Keeps only that section, up to the next heading. Without it (no internet, README changed) the saved list stays. */
+static void games_list_fetch(void) {
+    size_t len;
+    char *readme = ps_get(PS_RAW_PREFIX "main/README.md", &len);
+    if (!readme) return;
+    char *start = strstr(readme, GAMES_LIST_HEADING), *row = start ? strstr(start, "\n|") : NULL;
+    char *end = start ? strstr(start + strlen(GAMES_LIST_HEADING), "\n#") : NULL;
+    if (!row || (end && row > end)) log_line("games list: table not found in README.md");
+    else if (ps_mkdirs(PS_CACHE_DIR) ||
+             ps_write(PS_CACHE_DIR, GAMES_LIST_NAME, start + 1, end ? (size_t)(end - start - 1) : strlen(start + 1)))
+        log_line("games list: not saved (errno %d)", errno);
+    free(readme);
+}
+
+/* One table cell: escaped text, with [text](https://...) Markdown links turned into links. */
+static void games_list_cell(sbuf *b, char *s) {
+    for (;;) {
+        char *open = strchr(s, '['), *mid = open ? strstr(open, "](") : NULL, *close = mid ? strchr(mid + 2, ')') : NULL;
+        if (!close) break;
+        *open = *mid = *close = 0;
+        sb_esc(b, s);
+        if (!strncmp(mid + 2, "https://", 8)) {
+            sb_printf(b, "<a target=_blank rel=noopener href=\""); sb_esc(b, mid + 2); sb_printf(b, "\">");
+            sb_esc(b, open + 1); sb_printf(b, "</a>");
+        } else sb_esc(b, open + 1);
+        s = close + 1;
+    }
+    sb_esc(b, s);
+}
+
+/* The first row is the table header and the second the |---| separator. Changes text in place. */
+static void games_list_table(sbuf *b, char *text) {
+    int row = 0;
+    sb_printf(b, "<table>");
+    for (char *line = text, *next; line; line = next) {
+        next = strchr(line, '\n');
+        if (next) *next++ = 0;
+        if (*line != '|') continue;
+        if (row++ == 1) continue;
+        const char *tag = row == 1 ? "th" : "td";
+        sb_printf(b, "<tr>");
+        for (char *cell = line + 1, *bar; (bar = strchr(cell, '|')); cell = bar + 1) {
+            *bar = 0;
+            while (*cell == ' ') cell++;
+            for (char *e = bar; e > cell && e[-1] == ' ';) *--e = 0;
+            sb_printf(b, "<%s>", tag);
+            games_list_cell(b, cell);
+            sb_printf(b, "</%s>", tag);
+        }
+        sb_printf(b, "</tr>");
+    }
+    sb_printf(b, "</table>");
+}
+
+static void serve_games_list(int fd) {
+    sbuf b = {0};
+    if (legacy_request) legacy_header(&b, NULL);
+    else { page_header(&b, "list"); sb_printf(&b, "<main>"); }
+    sb_printf(&b, "<section class='card list-card'><h2>Games List</h2>");
+    size_t len; char *text = ps_read(GAMES_LIST_PATH, PS_MAX_FILE, &len);
+    if (text) games_list_table(&b, text);
+    else sb_printf(&b, "<p>The list is not downloaded yet. Connect to the internet, use Sync Patches on Home, "
+                       "then open this tab again.</p>");
+    free(text);
+    sb_printf(&b, "</section></main></body></html>");
     if (b.p) reply_bytes(fd, "200 OK", "text/html; charset=utf-8", "no-store", b.p, b.n);
     else reply(fd, "500 Internal Server Error", "text/plain", "out of memory\n");
     free(b.p);
@@ -1703,6 +1793,7 @@ static void recent_tick(void) {
 static void *patches_thread(void *arg) {
     (void)arg;
     ps_fetch(&patch_run.job);
+    if (!patch_run.job.failed) games_list_fetch();
     __atomic_store_n(&patch_run.done, 1, __ATOMIC_RELEASE);
     return NULL;
 }
@@ -2263,6 +2354,10 @@ int main(void) {
             char q[128] = "";
             if (post) form_text(form_body, "q", q, sizeof q);
             serve_legacy(fd, NULL, q);
+            close(fd); continue;
+        }
+        if (!strcmp(method, "GET") && (!strcmp(path, "/games-list") || !strcmp(path, "/legacy/list"))) {
+            serve_games_list(fd);
             close(fd); continue;
         }
         if (!strncmp(path, "/legacy/patches", 15)) {
