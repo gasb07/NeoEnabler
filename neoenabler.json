@@ -1,5 +1,6 @@
 {
   "name": "NeoEnabler Source",
+  "icons_url": "icon.json",
   "payloads": [
     {
       "name": "NeoEnabler",
@@ -10,7 +11,8 @@
       "category": "Utilities",
       "details_url": "https://raw.githubusercontent.com/gasb07/NeoEnabler/main/README.md",
       "source": "https://github.com/gasb07/NeoEnabler",
-      "receiveProtocol": 1
+      "receiveProtocol": 1,
+      "icon_key": "faacbcbeedaf4e72af5398f611d4d5ff788dfddf8d4080b500492e6cf55cc35d"
     }
   ]
 }
