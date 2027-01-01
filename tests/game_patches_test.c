@@ -112,9 +112,13 @@ int main(void) {
     assert(!gp_needs_120hz("", "60 FPS") && !gp_needs_120hz("", "1200 MB pool") && !gp_needs_120hz("", "Native 4K (PS4 Pro mode)"));
     {
         const char *x = "<Patch>\n<Metadata Title=\"T\" Name=\"120 FPS\" AppVer=\"01.00\" NeoRequires=\"pro,120hz\"><PatchList/></Metadata>\n"
-                        "<Metadata Title=\"T\" Name=\"60 FPS\" AppVer=\"01.00\"><PatchList/></Metadata>\n</Patch>\n";
+                        "<Metadata Title=\"T\" Name=\"60 FPS\" AppVer=\"01.00\"><PatchList/></Metadata>\n"
+                        "<Metadata Title=\"T\" Name=\"8 GiB Pool\" AppVer=\"01.00\" NeoRequires=\"8gib\"><PatchList/></Metadata>\n"
+                        "<Metadata Title=\"T\" Name=\"4K\" AppVer=\"01.00\" NeoRequires=\"pro,8gib\"><PatchList/></Metadata>\n</Patch>\n";
         gp_patch pl[4]; int k = gp_list(x, strlen(x), "CUSA00001.xml", "01.00", pl, 4);
-        assert(k == 2 && pl[0].needs_120hz && pl[0].needs_pro && !pl[1].needs_120hz && !pl[1].needs_pro);
+        assert(k == 4 && pl[0].needs_120hz && pl[0].needs_pro && !pl[1].needs_120hz && !pl[1].needs_pro);
+        assert(pl[2].needs_8gib && !pl[2].needs_pro && !pl[2].resolution);
+        assert(pl[3].needs_8gib && pl[3].needs_pro && pl[3].resolution);
     }
     assert(gp_is_fps("60 FPS") && gp_is_fps("120fps") && gp_is_fps("60 FPS Unlock") && gp_is_fps("Unlock FPS 120fps") && gp_is_fps("60/120 FPS"));
     assert(!gp_is_fps("60 FPS Menu toggle") && !gp_is_fps("Skip intro") && !gp_is_fps("1620p") && !gp_is_fps("Native 4K"));

@@ -112,11 +112,12 @@ static void gp_attr(const char *buf, const xm_block *b, const char *attr, char *
     if (v) gp_decode(v, n, out, cap); else out[0] = 0;
 }
 
-/* NeoEnabler requirements: NeoRequires="pro" or "pro,8gib"; entries without it are recognised by their name. */
+/* NeoEnabler requirements: NeoRequires="pro" or "pro,8gib"; "8gib" alone is a memory switch for games with
+   native PS4 Pro support (not a resolution entry and does not force kPS4Pro). Entries without it match by name. */
 static void gp_requirements(const char *requires, const char *name, int *pro, int *eight) {
     if (*requires) {
         *eight = strstr(requires, "8gib") != NULL;
-        *pro = *eight || strstr(requires, "pro") != NULL;
+        *pro = strstr(requires, "pro") != NULL;
         return;
     }
     *pro = strstr(name, "(PS4 Pro mode") != NULL;
