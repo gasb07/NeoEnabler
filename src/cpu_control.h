@@ -110,7 +110,7 @@ static inline int cpu_backend_restore(void){
   if(cpu_backend_set_core(fd,c,b)){rc=-1;continue;}
   for(int w=0;w<10;w++){            /* the state needs a moment to settle; do not judge it too early */
    usleep(20000);
-   if(!cpu_get_core(fd,c,&st)||st==b)break;
+   if(cpu_get_core(fd,c,&st)||st==b)break;
   }
   if(st!=CPU_PSTATE_NONE&&st!=b){
    cpu_restore_inexact++;
