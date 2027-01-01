@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.9.2
+
+### Added
+
+- Games List on the top to show all patched games neoenabler has in the repo
+- Option to hide recent patches showing on top of the manager
+- Patch downloading has been sped up even when there is no cache file such as a first time install or after using the Sync Patches option.
+
+### Changed
+
+- Position of the advanced options and logs switched.
+- Logs section reworked to look better.
+- Update Patch changed to Sync Patches. It rebuilds your cache file by redownloading all the patches.
+- Games tab changed to Home
+
+### Fixed
+
+- Update Patches / Sync Patches no longer say checking for updates at the top of the manager even after it has finished. 
+
 ## 0.9.1
 
 Restart the console before you switch to this version, and do not load an older NeoEnabler first.
