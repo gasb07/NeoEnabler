@@ -705,6 +705,7 @@ static const char page_head[] =
     "background:#0c111a;color:var(--text);font:inherit}.search:focus{outline:2px solid var(--blue);outline-offset:1px}"
     ".game[hidden]{display:none}"
     "ul{margin:6px 0 0;padding-left:18px}small{color:var(--muted)}"
+    ".logs a,.logs button{display:block}.logs a{text-decoration:none}.logs button{width:100%;margin-right:0}"
     "</style><script>/* the browser of older firmwares has no <dialog>: it gets the legacy panel */"
     "if(typeof document.createElement('dialog').showModal!=='function')location.replace('/legacy');</script>"
     "<script src=/panel.js></script></head><body>";
@@ -778,12 +779,16 @@ static const char boost_script[] =
     "if(f.length<4||!el('boost-'+f[0]))continue;for(k=0;k<2;k++){e=el((k?'tab-':'boost-')+f[0]);if(e){e.className='state '+f[1];e.textContent=f[2];}}"
     "el('boost-'+f[0]+'-mhz').textContent=+f[3]?f[3]+' MHz':'';}again();};x.send();}again();})();</script>";
 
-/* Status, game patches update, logs and the advanced overrides. In the legacy panel the forms carry legacy=1, so the
+/* The "Patch updates" banner is hidden while this file exists. */
+#define HIDE_UPDATES_PATH PS_CACHE_DIR "/hide-patch-updates"
+
+/* Status, game patches update, the advanced overrides and logs. In the legacy panel the forms carry legacy=1, so the
    answer is the legacy page again. */
 static void page_status(sbuf *b, int legacy) {
     int mem_ok = memory_available();
     const char *hid = legacy ? "<input type=hidden name=legacy value=1>" : "";
     int hz120 = video_120hz_state();
+    int banner_hidden = !access(HIDE_UPDATES_PATH, F_OK);
     shell_t s; int st = hook_state(&s);
     if (st == HOOK_OFF && v4_active(&s)) st = HOOK_ON;
     mb_snapshot memory; memory_check(&memory);
@@ -806,11 +811,8 @@ static void page_status(sbuf *b, int legacy) {
               "return to their original state when the game closes.</small></p><b>Game running</b><ul>%s</ul></div>"
               "<div class=card><h2>Game patches</h2><p id=patches-state>%s</p><small>Downloads the patches from the NeoEnabler repository "
               "into " PS_DIR ". Changed files are backed up to " PS_BACKUP_ROOT " first.</small>"
-              "<form method=post>%s<button formaction=/patches/update>Update Patches</button></form></div>"
-              "<div class=card><h2>Logs</h2><small>Kernel logs, including every NeoEnabler step.</small>"
-              "<form method=post>%s<a href=/logs target=_blank><button type=button>Show Logs</button></a>"
-              "<a href=/logs/download><button type=button>Download Logs</button></a>"
-              "<button formaction=/logs/save>Save Logs</button><button formaction=/diagnostic/save>Save Diagnostic</button></form></div>"
+              "<form method=post>%s<button formaction=/patches/update>Sync Patches</button>"
+              "<input type=hidden name=show value=%d><button formaction=/patches/banner>%s Patch Updates</button></form></div>"
               "<div class=card><h2>Advanced</h2>"
               "<form method=post>%s<input type=hidden name=on value=%d><b>120 Hz video output</b> "
               "<span class='state %s'>%s</span><br><small>Lowers input lag especially with VRR. 120 fps in some titles. Can cause issues. It also turns on by itself for a game whose patch needs it and off when that game closes.</small><br>"
@@ -821,14 +823,18 @@ static void page_status(sbuf *b, int legacy) {
               "<form method=post style='margin-top:12px'>%s<input type=hidden name=on value=%d><b>Keep 8GB Mode on</b> "
               "<span class='state %s'>%s</span><br><small>Not recommended, it can cause issues without a dedicated patch.</small><br>"
               "<button formaction=/advanced/memory%s>%s</button></form></div>"
+              "<div class='card logs'><h2>Logs</h2><small>Kernel logs, including every NeoEnabler step.</small>"
+              "<form method=post>%s<a href=/logs target=_blank><button type=button>Show Logs</button></a>"
+              "<a href=/logs/download><button type=button>Download Logs</button></a>"
+              "<button formaction=/logs/save>Save Logs</button><button formaction=/diagnostic/save>Save Diagnostic</button></form></div>"
               "<small style='text-align:center'>" VERSION "</small></aside>",
-              running, patches_esc, hid, hid,
+              running, patches_esc, hid, banner_hidden, banner_hidden ? "Show" : "Hide",
               hid, hz120 != 1, hz120 == 1 ? "on" : "off", hz120 == 1 ? "enabled" : hz120 == 0 ? "disabled" : "unavailable",
               hz120 < 0 ? " disabled" : "", hz120 == 1 ? "Turn off" : "Turn on",
               hid, !force_neo, force_neo ? "on" : "off", force_neo ? "on" : "off", force_neo ? "Turn off" : "Turn on",
               hid, !force_8gib, force_8gib && mem_ok ? "on" : "off",
               !force_8gib ? "off" : mem_ok ? "on" : "requested, not available", !force_8gib && !mem_ok ? " disabled" : "",
-              force_8gib ? "Turn off" : "Turn on");
+              force_8gib ? "Turn off" : "Turn on", hid);
     sb_printf(b, "%s", boost_script);
     /* While patches download: shows the result when it arrives, and reloads the games when patch files changed.
        Written for the browser of older firmwares too. */
@@ -919,6 +925,7 @@ static const char legacy_head[] =
     ".what b,.what small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.what b{font-size:14px}"
     ".more{position:absolute;top:0;width:38px;height:62px;margin:0;padding:0;font-size:22px}.more[disabled]{opacity:.3}#older{right:0}#newer{left:0}"
     "details summary{cursor:pointer;color:#95a2b8;font-size:13px}ul{margin:6px 0 0;padding-left:18px}small{color:#95a2b8}"
+    ".logs a,.logs button{display:block}.logs a{text-decoration:none}.logs button{width:100%;margin-right:0}"
     "</style></head><body>";
 
 static void legacy_header(sbuf *b, const char *msg) {
@@ -939,6 +946,7 @@ static const char recent_script[] =   /* also for the browsers of the legacy pan
     "a.onclick=function(){move(-1);};z.onclick=function(){move(1);};l.onscroll=state;window.addEventListener('resize',state);state();})();</script>";
 static void page_recent(sbuf *b, const game_t *g, int n, int legacy) {
     static recent_game list[RECENT_MAX];
+    if (!access(HIDE_UPDATES_PATH, F_OK)) return;
     size_t len; char *text = ps_read(PS_CACHE_DIR "/" PS_RECENT_NAME, PS_MAX_FILE, &len);
     int count = text ? recent_parse(text, list, RECENT_MAX) : 0;
     free(text);
@@ -971,7 +979,7 @@ static void serve_legacy(int fd, const char *msg, const char *q) {
         sb_esc(&b, q);
         sb_printf(&b, "' placeholder='Search by name or title ID'> <button>Search</button></form><div style='margin-top:14px'>");
     } else sb_printf(&b, "<div class=card><b>No installed game with NeoEnabler patches</b><p><small>Games appear here when "
-                         PS_DIR " has a patch for their installed version that needs PS4 Pro mode. Use Update Patches "
+                         PS_DIR " has a patch for their installed version that needs PS4 Pro mode. Use Sync Patches "
                          "to download the patches.</small></p></div><div>");
     for (int i = 0; i < n; i++) {
         char text[160];
@@ -1045,7 +1053,7 @@ static void serve_legacy_patches(int fd, const char *tid, const char *q, const c
 }
 
 /* Games with NeoEnabler patches on the left (icon, name, title ID, version, every patch of that version with a
-   checkbox); status, patch update, logs and the advanced overrides on the right. */
+   checkbox); status, patch update, the advanced overrides and logs on the right. */
 static void serve_page(int fd, const char *msg) {
     if (legacy_request) { serve_legacy(fd, msg, ""); return; }
     sbuf b = {0};
@@ -1060,7 +1068,7 @@ static void serve_page(int fd, const char *msg) {
     if (n) sb_printf(&b, "<input type=search id=game-search class=search placeholder='Search by name or title ID' "
                          "autocomplete=off aria-label='Search games'><p id=no-match class=card hidden>No game matches the search.</p>");
     if (!n) sb_printf(&b, "<div class=card><b>No installed game with NeoEnabler patches</b><p><small>Games appear here when "
-                          PS_DIR " has a patch for their installed version that needs PS4 Pro mode. Use Update Patches "
+                          PS_DIR " has a patch for their installed version that needs PS4 Pro mode. Use Sync Patches "
                           "to download the patches.</small></p></div>");
     /* cards (icon, name, title ID, Play and Patches), then one patch window per game, shown by Patches */
     if (n) sb_printf(&b, "<div class=games>");
@@ -1642,7 +1650,7 @@ static void serve_logs_save(int fd) {
     notify(msg); serve_page(fd, msg);
 }
 
-/* Update Patches and the update at startup: the download runs in its own thread, because without internet it can take
+/* Sync Patches and the update at startup: the download runs in its own thread, because without internet it can take
    many seconds to fail and the main loop has to answer the panel and the launch questions. Only the main loop changes
    the patch files, one repository file per pass (patches_tick), so it never competes with the panel for them. */
 static struct { int busy, merging, done; struct timespec start; ps_job job; } patch_run;
@@ -1699,8 +1707,10 @@ static void *patches_thread(void *arg) {
     return NULL;
 }
 
-static void patches_update(void) {
+/* full: delete the cache and sync every repository file again (the Sync Patches button). */
+static void patches_update(int full) {
     if (patch_run.busy) { log_line("patches: an update is already running"); return; }
+    ps_full_sync = full;
     clock_gettime(CLOCK_MONOTONIC, &patch_run.start);
     patch_run.busy = 1; patch_run.merging = 0; patch_run.done = 0; recent_run.changed = 0;
     snprintf(patches_message, sizeof(patches_message), "Game patches: checking for updates");
@@ -2171,7 +2181,7 @@ int main(void) {
              li == 1 ? "\nShortcut installed in the Media tab" : li < 0 ? "\nFailed to install the Media tab shortcut" : "");
     notify(msg); puts(msg);
     log_state();
-    patches_update();
+    patches_update(0);
     patches_drop_8gib(NULL);
     time_t last_memory_poll=time(NULL),last_loop=last_memory_poll,last_reopen=0,last_probe=last_memory_poll;
     long long last_mirror_ms=0;
@@ -2233,7 +2243,7 @@ int main(void) {
         }
         /* short wait: launch questions are answered between requests */
         if(srv<0){usleep(20000);continue;}             /* launch questions and polls above keep running */
-        fd_set ready;FD_ZERO(&ready);FD_SET(srv,&ready);struct timeval wait={0,pending.active?2000:20000};
+        fd_set ready;FD_ZERO(&ready);FD_SET(srv,&ready);struct timeval wait={0,patch_run.busy&&patch_run.merging?0:pending.active?2000:20000};   /* no wait between merged files */
         int selected=select(srv+1,&ready,NULL,NULL,&wait);
         if(selected<0&&errno!=EINTR){log_line("panel: select failed (errno %d); reopening the web panel socket",errno);close(srv);srv=-1;continue;}
         if(selected<=0)continue;
@@ -2354,8 +2364,14 @@ int main(void) {
             }
         } else if (post && !strcmp(path, "/patches/update")) {
             log_line("panel: game patches update requested");
-            patches_update();
+            patches_update(1);
             serve_page(fd, patches_message);
+        } else if (post && !strcmp(path, "/patches/banner")) {
+            char show[4]; int value = !form_value(form_body, "show", show, sizeof show) && !strcmp(show, "1");
+            int failed = value ? unlink(HIDE_UPDATES_PATH) && errno != ENOENT : write_file(HIDE_UPDATES_PATH, "", 0);
+            if (failed) log_line("panel: Patch updates banner setting not saved (errno %d)", errno);
+            else log_line("panel: Patch updates banner %s", value ? "shown" : "hidden");
+            serve_page(fd, failed ? "Patch updates banner: setting not saved" : NULL);   /* the page itself shows the change */
         } else if (!strcmp(method, "GET") && !strncmp(path, "/patches/status", 15)) {
             serve_patches_status(fd);
         } else if (post && !strcmp(path, "/boost/set")) {
