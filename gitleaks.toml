@@ -1,0 +1,10 @@
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "icon_key is a public lookup key into icon.json, not a secret"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''^neoenabler\.json$''']
+regexTarget = "line"
+regexes = ['''"icon_key"\s*:\s*"[0-9a-f]{64}"''']
