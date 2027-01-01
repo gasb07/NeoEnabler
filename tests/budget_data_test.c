@@ -57,7 +57,7 @@ static void reset(uint32_t fw){
 }
 int main(void){
  assert(!mbd_find_layout(0x13500000));
- assert(MBD_LAYOUT_COUNT==64);
+ assert(MBD_LAYOUT_COUNT==65);
  assert(mbd_find_layout(0x10010000)->ext_global==0x2d5c0b8);
  assert(mbd_find_layout(0x10010000)->container_ptr==0x2d55fe0);
  assert(mbd_find_layout(0x09050000)->ext_global==0x2d950b8);
@@ -75,7 +75,7 @@ int main(void){
    assert(!mbd_read_snapshot(layout,&s));
   }
   assert(!mbd_constructor_budget_valid(layout,&s,mbd_expected_budget(layout,&s)+0x40000000ULL));
-  if(firmware==0x13200000||firmware==0x14420000)assert(mbd_expected_budget(layout,&s)==0x24c000000ULL);
+  if(firmware==0x13200000||firmware==0x14000000||firmware==0x14420000)assert(mbd_expected_budget(layout,&s)==0x24c000000ULL);
   assert(mbd_state(layout)==MBD_STOCK);
   assert(mbd_apply(layout,&tx,&s)==MBD_TX_OK&&writes==1&&tx.owned);
   assert(live.extension==MBD_DELTA&&mbd_state(layout)==MBD_8GIB);
